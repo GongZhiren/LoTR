@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "LoTR: Logic-of-Thought Routing for Plug-and-Play Reasoning of LLMs"
+message: "If you use LoTR, please cite the paper."
+type: software
+license: MIT
+authors:
+  - family-names: Gong
+    given-names: Zhiren
+  - family-names: Xiao
+    given-names: Ming
+  - family-names: Yuen
+    given-names: Chau
+  - family-names: Lim
+    given-names: Wei Yang Bryan
+repository-code: "https://github.com/GongZhiren/LoTR"
+url: "https://gongzhiren.github.io/LoTR-website/"
+date-released: 2026-10-10

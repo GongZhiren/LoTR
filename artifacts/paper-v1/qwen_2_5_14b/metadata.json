@@ -1,0 +1,25 @@
+{
+  "checkpoint": "Qwen/Qwen2.5-14B-Instruct",
+  "cluster_dim": 3,
+  "cluster_silhouette": 0.5522975921630859,
+  "foundation_layers": 3,
+  "hidden_size": 5120,
+  "model_key": "qwen_2_5_14b",
+  "num_heads": 40,
+  "num_layers": 48,
+  "num_states": 6,
+  "probe_scale": 0.25,
+  "schema_version": 1,
+  "template_estimator": "gradient_learned",
+  "template_fitting": {
+    "init_theta": 3.0,
+    "lam": 0.3,
+    "lr": 0.05,
+    "mu": 0.3,
+    "n_sent": 64,
+    "record_shuffle_seed": 42,
+    "seed": 0,
+    "step_sentences": 12,
+    "steps": 80
+  }
+}

@@ -1,0 +1,17 @@
+models:
+  llama_3_1_8b:
+    checkpoint: meta-llama/Meta-Llama-3.1-8B-Instruct
+    dtype: bfloat16
+    load_in_4bit: false
+    probe_scale: 0.5
+  qwen_2_5_14b:
+    checkpoint: Qwen/Qwen2.5-14B-Instruct
+    dtype: bfloat16
+    load_in_4bit: false
+    probe_scale: 0.25
+  mixtral_8x7b:
+    checkpoint: mistralai/Mixtral-8x7B-Instruct-v0.1
+    dtype: bfloat16
+    load_in_4bit: true
+    probe_scale: 0.5
+

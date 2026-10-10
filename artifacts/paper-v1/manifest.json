@@ -1,0 +1,83 @@
+{
+  "release": "paper-v1",
+  "artifacts": {
+    "llama_3_1_8b": {
+      "checkpoint": "meta-llama/Meta-Llama-3.1-8B-Instruct",
+      "shape": [
+        6,
+        32,
+        32
+      ],
+      "files": {
+        "centroids.npy": {
+          "bytes": 200,
+          "sha256": "68a620b6482d605e1a9730df0c3ebfef427493ed00c97daf7c8d55a1dcbd4a54"
+        },
+        "metadata.json": {
+          "bytes": 556,
+          "sha256": "f1ef64b1c892aca54bb612ff56e10ea034b22b0e0f959584685299c82d2b63c8"
+        },
+        "probes.pt": {
+          "bytes": 2866165,
+          "sha256": "acb242b75d2ef604a5db78dcc0b080abf2ee3e0947af5874d5d296744e21ca8b"
+        },
+        "templates.pt": {
+          "bytes": 26167,
+          "sha256": "5e046a83a0bb42010d6b97bd4f42da97c433fe9374ff2379fcd44f9e84cd4778"
+        }
+      }
+    },
+    "qwen_2_5_14b": {
+      "checkpoint": "Qwen/Qwen2.5-14B-Instruct",
+      "shape": [
+        6,
+        48,
+        40
+      ],
+      "files": {
+        "centroids.npy": {
+          "bytes": 200,
+          "sha256": "4a1a440f4ed12fc0c023c2ab6cb079b7bc7807b7c6b4e24dc0b851dc2a7935a0"
+        },
+        "metadata.json": {
+          "bytes": 545,
+          "sha256": "3ea53334cd2cf57bcd2f34e154ab2e4d39f09b1391a2701247f7356f324bb0a6"
+        },
+        "probes.pt": {
+          "bytes": 5553141,
+          "sha256": "06346751a9cace18255383c99844d0d00579a2b4c600f116a2b4f230a492347e"
+        },
+        "templates.pt": {
+          "bytes": 47671,
+          "sha256": "f898505dd06c70484dd432ee5aed423a223a10f55b999e50948b8f5d76bb708d"
+        }
+      }
+    },
+    "mixtral_8x7b": {
+      "checkpoint": "mistralai/Mixtral-8x7B-Instruct-v0.1",
+      "shape": [
+        6,
+        32,
+        32
+      ],
+      "files": {
+        "centroids.npy": {
+          "bytes": 200,
+          "sha256": "dc4638784f3da87e9c0be149eab598a78ea20186d61af648ac586ce720b8553e"
+        },
+        "metadata.json": {
+          "bytes": 555,
+          "sha256": "34b8602661c521beb80f0a63448611c10efeb52d1a5b79b786d1e3fb83d7d1d1"
+        },
+        "probes.pt": {
+          "bytes": 2866165,
+          "sha256": "dbfe2c78113c765974d65bc9cd40920bba836f809772c5761b12c3d68bd39d5d"
+        },
+        "templates.pt": {
+          "bytes": 26167,
+          "sha256": "fe334eaa361bef8aa9fccc150673d86e65f2b1bc3589563185fb00083c8aa943"
+        }
+      }
+    }
+  }
+}

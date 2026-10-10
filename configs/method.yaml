@@ -1,0 +1,34 @@
+# LoTR method constants shared by every backbone (paper Sec. 2 and Appendix C).
+
+method:
+  num_states: 6                     # K, size of the logic-state basis
+  foundation_layers: 3              # layers 0-2 always keep identity gates
+  cluster_pca_dim: 3                # standardize -> PCA-3 -> row-normalize -> K-means
+  cluster_seed: 42                  # PCA subset, K-means, refinement, probe split
+  cluster_and_probe_on_correct_trajectories: true
+  soft_target_temperature: 1.0      # tau of the distance softmax
+  soft_target_assigned_weight: 0.15 # alpha* = 0.85 softmax + 0.15 one-hot
+  probe_learning_rate: 0.01         # AdamW
+  probe_weight_decay: 0.0001
+  probe_epochs: 30
+  probe_batch_size: 256
+  probe_validation_fraction: 0.1    # checkpoint = best held-out BCE per layer
+
+template_fitting:
+  steps: 80                         # Adam updates per state
+  learning_rate: 0.05
+  contrast_weight: 0.3              # lambda, weight on incorrect-sentence likelihood
+  identity_weight: 0.3              # mu, pull of gates toward identity
+  initial_logit: 3.0                # sigmoid(3) = 0.95, start near identity
+  sentences_per_class: 64           # frozen pool size per state and correctness
+  sentences_per_update_per_class: 12
+  batch_size: 4
+  min_tokens: 8                     # skip sentence prefixes shorter than this
+  max_tokens: 160                   # likelihood is scored on the first 160 prefix tokens
+  record_shuffle_seed: 42           # trajectory visiting order for pool filling
+  optimization_seed: 0              # mini-batch sampling during fitting
+
+runtime:
+  minimum_sentence_tokens: 6        # a sentence must span >= 6 tokens to trigger routing
+  boundary_cooldown_tokens: 2       # minimum distance between routing updates
+  max_routing_updates: 8            # per generation call

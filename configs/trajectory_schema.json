@@ -1,0 +1,24 @@
+{
+  "title": "LoTR compilation trajectory (one row of scripts/run_paradigm.py output)",
+  "type": "object",
+  "required": ["id", "dataset", "paradigm", "trajectory_correct", "segments"],
+  "properties": {
+    "id": {"type": ["string", "integer"]},
+    "dataset": {"type": "string"},
+    "paradigm": {"type": "string"},
+    "trajectory_correct": {"type": "boolean"},
+    "segments": {
+      "type": "array",
+      "description": "Generation calls forming the reasoning trace, in order.",
+      "items": {
+        "type": "object",
+        "required": ["prompt_ids", "completion_ids"],
+        "properties": {
+          "prompt_ids": {"type": "array", "items": {"type": "integer"}},
+          "completion_ids": {"type": "array", "items": {"type": "integer"}}
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

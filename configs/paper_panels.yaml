@@ -1,0 +1,75 @@
+# Benchmarks, task types and metrics of the paper's evaluation panels.
+# task_type selects the prompt format line, the reasoning cue and the scorer.
+benchmarks:
+  boolq: {task_type: binary_qa, metric: accuracy}
+  drop: {task_type: multihop_qa, metric: answer_f1}
+  humaneval: {task_type: code_generation, metric: execution_pass_at_1}
+  qasc: {task_type: multiple_choice, metric: accuracy}
+  scienceqa_text: {task_type: multiple_choice, metric: accuracy}
+  mmlu: {task_type: multiple_choice, metric: accuracy}
+  narrativeqa: {task_type: multihop_qa, metric: answer_f1}
+  folio: {task_type: logical_label, metric: accuracy}
+  codah: {task_type: multiple_choice, metric: accuracy}
+  hellaswag: {task_type: multiple_choice, metric: accuracy}
+  # Compilation-only datasets (disjoint from every evaluation panel).
+  gsm8k: {task_type: math_qa, metric: accuracy}
+  hotpotqa: {task_type: multihop_qa, metric: answer_f1}
+
+compilation:
+  datasets: [gsm8k, mmlu, folio, hotpotqa]
+  paradigms:
+    - vanilla
+    - chain_of_thought
+    - plan_and_solve
+    - self_refine
+    - self_consistency
+    - best_of_n
+    - constrained_beam
+    - mini_mcts
+  problems_per_dataset_paradigm: 200
+  evaluation_disjoint: true
+
+primary_llama_panel:
+  model: llama_3_1_8b
+  datasets:
+    boolq: accuracy
+    drop: answer_f1
+    humaneval: execution_pass_at_1
+    qasc: accuracy
+    scienceqa_text: accuracy
+    mmlu: accuracy
+    narrativeqa: answer_f1
+    folio: accuracy
+  paradigms:
+    - vanilla
+    - chain_of_thought
+    - self_refine
+    - self_consistency
+    - best_of_n
+    - plan_and_solve
+    - constrained_beam
+    - mini_mcts
+  aggregate: equal_weight_dataset_macro
+
+qwen_transfer_panel:
+  model: qwen_2_5_14b
+  paradigm: self_refine
+  datasets:
+    boolq: accuracy
+    mmlu: accuracy
+    qasc: accuracy
+    scienceqa_text: accuracy
+    codah: accuracy
+    hellaswag: accuracy
+  aggregate: equal_weight_dataset_macro
+
+mixtral_transfer_panel:
+  model: mixtral_8x7b
+  paradigm: chain_of_thought
+  datasets:
+    codah: accuracy
+    drop: answer_f1
+    humaneval: execution_pass_at_1
+    qasc: accuracy
+  aggregate: equal_weight_dataset_macro
+

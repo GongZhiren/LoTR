@@ -1,0 +1,61 @@
+# Decoding budgets of the eight outer paradigms, identical for the Identity and
+# LoTR arms. Values are the frozen evaluation protocol of the paper; prompt text
+# lives in src/lotr/prompts.py. Keys are the constructor arguments of the
+# classes in src/lotr/paradigms/.
+
+sampling_seed_base: 42            # per-sample seed = sha256("42\0<id>")[:8] % 2**31
+
+paradigms:
+  vanilla:
+    max_new_tokens: 512
+    temperature: 0.0
+
+  chain_of_thought:
+    max_new_tokens: 768
+    temperature: 0.0
+
+  plan_and_solve:
+    plan_max_new_tokens: 96
+    solve_max_new_tokens: 384       # both arms
+    temperature: 0.0
+
+  self_refine:
+    draft_max_new_tokens: 256
+    critique_max_new_tokens: 96
+    revise_max_new_tokens: 256
+    temperature: 0.0
+
+  self_consistency:
+    num_samples: 3
+    max_new_tokens: 384             # per sample
+    temperature: 0.7
+    # Parser keying the majority vote on categorical tasks. "tail_first" (last
+    # explicit answer marker) was active for DROP, QASC, ScienceQA-text, CODAH,
+    # HellaSwag and the Qwen/Mixtral panels; the paper's Llama runs on BoolQ,
+    # MMLU and FOLIO voted with "first_mention" (first standalone option letter).
+    vote_choice_parser: tail_first
+
+  best_of_n:
+    num_samples: 3
+    max_new_tokens: 384             # per sample; selection = highest mean sampling log-prob
+    temperature: 0.7
+
+  constrained_beam:
+    max_depth: 3
+    beam_width: 3
+    branch_per_beam: 2
+    step_max_new_tokens: 56         # reasoning step
+    score_max_new_tokens: 12        # 1-10 self-judgement, greedy
+    answer_max_new_tokens: 256      # final answer, greedy
+    expansion_temperature: 0.4      # reasoning steps are sampled
+    max_tree_tokens: 3200           # prompt + completion tokens of expand/judge calls
+
+  mini_mcts:
+    iterations: 6
+    expand_branch: 2
+    c_puct: 1.2
+    step_max_new_tokens: 56
+    score_max_new_tokens: 12        # greedy
+    answer_max_new_tokens: 256      # greedy
+    expansion_temperature: 0.5
+    max_tree_tokens: 3200

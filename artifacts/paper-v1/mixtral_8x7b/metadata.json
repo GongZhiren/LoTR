@@ -1,0 +1,25 @@
+{
+  "checkpoint": "mistralai/Mixtral-8x7B-Instruct-v0.1",
+  "cluster_dim": 3,
+  "cluster_silhouette": 0.4323955178260803,
+  "foundation_layers": 3,
+  "hidden_size": 4096,
+  "model_key": "mixtral_8x7b",
+  "num_heads": 32,
+  "num_layers": 32,
+  "num_states": 6,
+  "probe_scale": 0.5,
+  "schema_version": 1,
+  "template_estimator": "gradient_learned",
+  "template_fitting": {
+    "init_theta": 3.0,
+    "lam": 0.3,
+    "lr": 0.05,
+    "mu": 0.3,
+    "n_sent": 64,
+    "record_shuffle_seed": 42,
+    "seed": 0,
+    "step_sentences": 12,
+    "steps": 80
+  }
+}
