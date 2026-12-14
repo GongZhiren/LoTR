@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: "LoTR: Logic-of-Thought Routing for Plug-and-Play Reasoning of LLMs"
-message: "If you use LoTR, please cite the paper."
+message: "If you use LoTR, please cite this software release."
 type: software
 license: MIT
 authors:

@@ -15,8 +15,8 @@ current logic state and softly routing its attention heads — with frozen weigh
 <table>
   <tr>
     <td align="center">
-      <strong>📄 Paper</strong><br>
-      <sub>Coming soon</sub>
+      <a href="#citation"><strong>📄 Citation</strong></a><br>
+      <sub>Software citation and paper status</sub>
     </td>
     <td align="center">
       <a href="https://gongzhiren.github.io/LoTR-website/"><strong>🌐 Explore the project</strong></a><br>
@@ -38,7 +38,7 @@ current logic state and softly routing its attention heads — with frozen weigh
 [![CI](https://github.com/GongZhiren/LoTR/actions/workflows/ci.yml/badge.svg)](https://github.com/GongZhiren/LoTR/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-[Why LoTR?](#why-lotr) · [Results](#headline-results) · [Quick start](#quick-start) · [Artifacts](#released-artifacts) · [Compile your own](#compile-an-artifact-end-to-end) · [Reproducibility](REPRODUCIBILITY.md)
+[Why LoTR?](#why-lotr) · [Results](#headline-results) · [Quick start](#quick-start) · [Artifacts](#released-artifacts) · [Compile your own](#compile-an-artifact-end-to-end) · [Reproducibility](REPRODUCIBILITY.md) · [Citation](#citation)
 
 </div>
 
