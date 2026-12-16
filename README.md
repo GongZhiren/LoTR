@@ -1,22 +1,107 @@
+<p align="center">
+  <a href="https://gongzhiren.github.io/LoTR-website/"><img src="assets/lotr-banner.png" width="100%" alt="LoTR · Logic-of-Thought Routing"></a>
+</p>
+
+<h2 align="center">Logic-of-Thought Routing for Plug-and-Play Reasoning of LLMs</h2>
+
+<p align="center">
+  LoTR adapts attention heads at each step with frozen weights and no extra model calls.<br>
+  <strong>5.11% higher mean score</strong> on Llama 3.1 8B with <strong>0.12% fewer completion tokens</strong>
+</p>
+
+<p align="center">
+  <a href="https://gongzhiren.github.io/personal-website/"><strong>Zhiren Gong</strong></a> · Ming Xiao · Chau Yuen · Wei&nbsp;Yang&nbsp;Bryan&nbsp;Lim
+</p>
+
 <div align="center">
-
-# LoTR
-
-### Logic-of-Thought Routing for Plug-and-Play Reasoning of LLMs
-
-Zhiren Gong · Ming Xiao · Chau Yuen · Wei Yang Bryan Lim
-
-[Project](https://gongzhiren.github.io/LoTR-website/) · [Video tutorial](https://gongzhiren.github.io/LoTR-website/tutorial.html) · [Results](results/) · [Controllers](#bundled-controllers) · [Reproduction guide](REPRODUCIBILITY.md) · [Citation](#citation)
-
+<table>
+  <tr>
+    <td align="center" width="230">
+      <a href="https://gongzhiren.github.io/LoTR-website/"><strong>🌐 Project</strong></a><br>
+      <sub>Routing demo</sub>
+    </td>
+    <td align="center" width="230">
+      <a href="https://gongzhiren.github.io/LoTR-website/tutorial.html"><strong>▶ Tutorial</strong></a><br>
+      <sub>2 min 50 sec</sub>
+    </td>
+    <td align="center" width="230">
+      <a href="#quick-start"><strong>⚡ Start</strong></a><br>
+      <sub>Run on CPU</sub>
+    </td>
+  </tr>
+</table>
 </div>
 
-**LoTR adapts attention heads as a reasoning trace unfolds.** At a sentence boundary, small probes read the frozen model's activations. Their scores mix learned head-scaling templates for the next step. The same controller works across prompts, sampling strategies and search procedures on its backbone.
+<p align="center">
+  <a href="https://github.com/GongZhiren/LoTR/actions/workflows/ci.yml"><img src="https://github.com/GongZhiren/LoTR/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square" alt="Python 3.10+"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-078579?style=flat-square" alt="MIT license"></a>
+</p>
 
-<p align="center"><img src="assets/fig_overview.png" width="96%" alt="LoTR learns state probes and attention-head templates offline, then combines the templates at reasoning boundaries during generation."></p>
+<p align="center">
+  <a href="#why-lotr"><strong>Method</strong></a> ·
+  <a href="#results"><strong>Results</strong></a> ·
+  <a href="#bundled-controllers"><strong>Checkpoints</strong></a> ·
+  <a href="REPRODUCIBILITY.md"><strong>Reproduce</strong></a> ·
+  <a href="#citation"><strong>Citation</strong></a>
+</p>
+
+## Why LoTR?
+
+A model solving a word problem may set up an equation, calculate an answer, then check a constraint. **Should the same attention heads carry the same weight at every step?**
+
+LoTR learns **recurring logic states** from reasoning traces and fits a template of head scales for each state. At sentence boundaries, lightweight probes read the current activations. Their scores determine how to mix the templates for the next step. The same controller works across reasoning strategies on its backbone.
+
+<p align="center">
+  <a href="https://gongzhiren.github.io/LoTR-website/#method"><img src="assets/fig_overview.png" width="96%" alt="Eight external reasoning strategies share a frozen backbone. Offline compilation learns a state basis and head templates. Online probes mix those templates at sentence boundaries."></a>
+</p>
+
+## Results
+
+### One controller across eight reasoning strategies
+
+A single **2.76 MiB** controller raises the Llama 3.1 8B mean score from **51.31 to 53.93** across eight benchmarks. All eight procedures improve on average, with the largest gains in Chain-of-Thought and Self-Consistency.
+
+![Llama 3.1 8B results by procedure. Chain-of-Thought gains 5.06 points and Self-Consistency gains 4.80 points. The eight-procedure mean gain is 2.62 points.](assets/procedure-gains.svg)
+
+Identity runs the same procedure without routing. Scores weight the benchmarks equally. We compute gains in percentage points before rounding.
+
+[View all 64 comparisons](results/llama/main.csv) · [Reproduce the main results](REPRODUCIBILITY.md#main-panels)
+
+### Four more backbones on the same 800 questions
+
+Each backbone has its own controller. Self-Consistency draws three candidates per question with and without LoTR. We average QASC, ScienceQA-text, BoolQ and DROP equally, with 200 questions per task.
+
+| Model | Identity → LoTR | Gain |
+|---|---:|---:|
+| [Qwen2.5 14B](results/qwen/shared.csv) | 72.21 → **72.50** | +0.28 pp |
+| [Mixtral 8×7B](results/mixtral/shared.csv) | 47.89 → **49.28** | +1.39 pp |
+| [Qwen3 32B](results/qwen32/shared.csv) | 76.39 → **77.82** | +1.43 pp |
+| [Llama 3.1 70B](results/llama70/shared.csv) | 78.17 → **79.95** | +1.77 pp |
+
+[Scores by task](https://gongzhiren.github.io/LoTR-website/#results) · [Reproduce the shared evaluation](REPRODUCIBILITY.md#shared-questions-across-backbones) · [All result tables](results/)
+
+<details>
+<summary><strong>What changes with six states instead of one?</strong></summary>
+
+On Llama 3.1 8B, the six-state controller improves the three-task mean by **2.96 percentage points** over Identity and **2.84 points** over a separately fitted one-state controller. Each task averages Vanilla, chain-of-thought, Self-Consistency and Best-of-N.
+
+| Task | Identity | K = 1 | K = 6 |
+|---|---:|---:|---:|
+| BoolQ | 75.0 | 72.9 | **79.4** |
+| DROP F1 | 11.7 | **16.3** | 13.9 |
+| ScienceQA-text | 74.1 | 72.0 | **76.4** |
+| Mean | 53.6 | 53.7 | **56.6** |
+
+[Per-task and procedure scores](results/llama/state_count.csv) · [Reproduce the comparison](REPRODUCIBILITY.md#state-count-comparison)
+
+Separately, the [learned head layout](results/llama/layout.csv) scores 3.01 points above a random permutation on average across three procedures. The [assignment experiments](REPRODUCIBILITY.md#state-and-head-assignment) hold gate values fixed at each prefix.
+
+</details>
 
 ## Quick start
 
-Use Python 3.10 or newer. The first example uses a real controller and synthetic layer readouts on CPU. It requires no model download.
+**Try one routing step on CPU.** The example uses the bundled Llama 8B controller and synthetic layer readouts. It requires Python 3.10+ and runs without downloading a language model.
 
 ```bash
 git clone https://github.com/GongZhiren/LoTR.git
@@ -27,9 +112,14 @@ python -m pip install -e '.[data]'
 python scripts/quickstart.py
 ```
 
-The example returns six state weights per layer and a 32 × 32 matrix of head gates. To train a miniature controller and evaluate it on CPU, run `python scripts/smoke_train.py`.
+The example returns six state weights per layer and a 32 × 32 matrix of head gates.
 
-### Try a paired evaluation
+- **Summarize the results** with `python scripts/summarize_results.py`.
+- **Check all six controllers** with `python scripts/verify_artifacts.py`.
+- **Train and evaluate a tiny controller** with `python scripts/smoke_train.py`.
+
+<details>
+<summary><strong>Run a paired Llama 3.1 8B evaluation on GPU</strong></summary>
 
 With access to the [Llama 3.1 8B Instruct](https://huggingface.co/meta-llama/Meta-Llama-3.1-8B-Instruct) weights and a CUDA GPU, compare one chain-of-thought answer with and without routing. The runner loads the bundled controller automatically. Use `--checkpoint` to select a local copy of the backbone.
 
@@ -45,48 +135,19 @@ python scripts/run_paradigm.py --model-key llama_3_1_8b --dataset scienceqa_text
 python scripts/score_predictions.py runs/example/{identity,lotr}.jsonl
 ```
 
-## Selected results
-
-Run `python scripts/summarize_results.py` to compute the means below from the bundled CSVs. The [reproduction guide](REPRODUCIBILITY.md) covers generation and scoring.
-
-On [Llama 3.1 8B](results/llama/main.csv), a single 2.76 MiB controller raises the mean score from **51.31 to 53.93** across eight tasks and eight procedures. This is a **5.11% relative gain** with **0.12% fewer completion tokens** at the same call budget.
-
-### Self-Consistency across backbones
-
-Each model draws three candidates per question on the [same 800 questions](REPRODUCIBILITY.md#shared-questions-across-backbones). Scores give equal weight to QASC, ScienceQA-text, BoolQ and DROP. Changes use unrounded scores.
-
-| Backbone | Identity | LoTR | Change (pp) |
-|---|---:|---:|---:|
-| [Qwen2.5 14B](results/qwen/shared.csv) | 72.21 | **72.50** | +0.28 |
-| [Mixtral 8×7B](results/mixtral/shared.csv) | 47.89 | **49.28** | +1.39 |
-| [Qwen3 32B](results/qwen32/shared.csv) | 76.39 | **77.82** | +1.43 |
-| [Llama 3.1 70B](results/llama70/shared.csv) | 78.17 | **79.95** | +1.77 |
-
-See [all results](results/) for task scores, the expanded 1,000-question comparison and the effect of switching procedures on Mixtral.
-
-### What changes with multiple states?
-
-On Llama 3.1 8B, the six-state controller improves the three-task mean by **2.96 percentage points** over Identity and **2.84 points** over a separately fitted one-state controller. Each task averages Vanilla, chain-of-thought, Self-Consistency and Best-of-N.
-
-| Controller | BoolQ | DROP F1 | ScienceQA-text | Mean |
-|---|---:|---:|---:|---:|
-| Identity | 75.0 | 11.7 | 74.1 | 53.6 |
-| One state | 72.9 | **16.3** | 72.0 | 53.7 |
-| LoTR, six states | **79.4** | 13.9 | **76.4** | **56.6** |
-
-[Per-task and procedure scores](results/llama/state_count.csv) · [Reproduce the comparison](REPRODUCIBILITY.md#state-count-comparison)
+</details>
 
 ## Bundled controllers
 
-| Backbone | Model key | Precision | Probe scale | Files |
-|---|---|---|---:|---|
-| Llama 3.1 8B Instruct | `llama_3_1_8b` | BF16 | 0.50 | [K = 6](artifacts/paper-v1/llama_3_1_8b/) · [K = 1](artifacts/llama-k1/) |
-| Qwen2.5 14B Instruct | `qwen_2_5_14b` | BF16 | 0.25 | [K = 6](artifacts/paper-v1/qwen_2_5_14b/) |
-| Mixtral 8×7B Instruct v0.1 | `mixtral_8x7b` | 4-bit FP4, BF16 compute | 0.50 | [K = 6](artifacts/paper-v1/mixtral_8x7b/) |
-| Qwen3 32B | `qwen32` | BF16 | 0.50 | [K = 6](artifacts/scale/qwen32/) |
-| Llama 3.1 70B Instruct | `llama70` | BF16 | 0.50 | [K = 5](artifacts/scale/llama70/) |
+The repository includes **five backbone-specific controllers** and a single-state Llama 8B control. Obtain [the base models](docs/SOURCES.md) separately. Each state count links to a ready-to-load checkpoint.
 
-The controller files ship with the repository. Obtain each backbone separately under its own terms. Mixtral also needs `python -m pip install -e '.[quantization]'`.
+| Backbone | Checkpoint |
+|---|---|
+| Llama 3.1 8B Instruct | [K = 6](artifacts/paper-v1/llama_3_1_8b/) · [K = 1](artifacts/llama-k1/) |
+| Qwen2.5 14B Instruct | [K = 6](artifacts/paper-v1/qwen_2_5_14b/) |
+| Mixtral 8×7B Instruct v0.1 | [K = 6](artifacts/paper-v1/mixtral_8x7b/) |
+| Qwen3 32B | [K = 6](artifacts/scale/qwen32/) |
+| Llama 3.1 70B Instruct | [K = 5](artifacts/scale/llama70/) |
 
 ```python
 from lotr import load_artifact
@@ -95,7 +156,26 @@ controller = load_artifact("artifacts/paper-v1/qwen_2_5_14b")
 print(controller.templates.shape)  # [6 states, 48 layers, 40 heads]
 ```
 
-The [four-task comparison](REPRODUCIBILITY.md#larger-backbones) uses three-candidate Self-Consistency on 32B and 70B models. The [assignment experiments](REPRODUCIBILITY.md#state-and-head-assignment) hold gate values fixed at each prefix. On Llama 8B, the [learned head layout](results/llama/layout.csv) scores 3.01 points above a random permutation on average across three procedures. The [guide](REPRODUCIBILITY.md) also covers benchmark preparation, all eight procedures and training a controller on your own trajectories.
+For Mixtral, install the quantization extra with `python -m pip install -e '.[quantization]'`.
+
+<details>
+<summary><strong>Model keys, precision and probe scales</strong></summary>
+
+| Model key | Precision | Probe scale |
+|---|---|---:|
+| `llama_3_1_8b` | BF16 | 0.50 |
+| `qwen_2_5_14b` | BF16 | 0.25 |
+| `mixtral_8x7b` | 4-bit FP4, BF16 compute | 0.50 |
+| `qwen32` | BF16 | 0.50 |
+| `llama70` | BF16 | 0.50 |
+
+Pass a key to `--model-key` in the single-procedure runner. See [models.yaml](configs/models.yaml) for the corresponding backbone IDs.
+
+</details>
+
+### Reproduce or train
+
+[Prepare data](REPRODUCIBILITY.md#preparing-data) · [Train a controller](REPRODUCIBILITY.md#training-a-controller) · [Evaluate larger models](REPRODUCIBILITY.md#larger-backbones) · [Scoring rules](REPRODUCIBILITY.md#scoring-and-interpretation)
 
 ## Citation
 

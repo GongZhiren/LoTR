@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="824" height="388" viewBox="0 0 824 388" role="img" aria-labelledby="chart-title chart-desc">
+  <title id="chart-title">Llama 3.1 8B scores across eight reasoning procedures</title>
+  <desc id="chart-desc">Each row averages eight benchmarks equally. Bars start at zero and encode the gain over Identity in percentage points, computed before rounding.</desc>
+  <rect width="824" height="388" rx="14" fill="#f5f9fc"/>
+  <rect x="7" y="338" width="810" height="43" rx="9" fill="#d8f4ef"/>
+  <path d="M20 47H804" stroke="#c8dbe7"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#122c51">
+    <text x="22" y="31" text-anchor="start" fill="#345573" font-weight="700">Procedure</text>
+    <text x="306" y="31" text-anchor="end" fill="#345573" font-weight="700">Identity</text>
+    <text x="409" y="31" text-anchor="end" fill="#345573" font-weight="700">LoTR</text>
+    <text x="452" y="31" text-anchor="start" fill="#345573" font-weight="700">Gain over Identity</text>
+    <text x="800" y="31" text-anchor="end" fill="#345573" font-weight="700">pp</text>
+    <text x="22" y="78" text-anchor="start" fill="#122c51" font-weight="400">Vanilla</text>
+    <text x="306" y="78" text-anchor="end" fill="#46617a" font-weight="400">48.13</text>
+    <text x="409" y="78" text-anchor="end" fill="#112b57" font-weight="700">48.25</text>
+    <rect x="452" y="66" width="266" height="12" rx="4" fill="#dae7f0"/>
+    <rect x="452" y="66" width="5.947" height="12" rx="2.974" fill="#0caaa5"/>
+    <text x="800" y="78" text-anchor="end" fill="#006c70" font-weight="700">+0.12</text>
+    <text x="22" y="113" text-anchor="start" fill="#122c51" font-weight="400">Chain-of-Thought</text>
+    <text x="306" y="113" text-anchor="end" fill="#46617a" font-weight="400">51.59</text>
+    <text x="409" y="113" text-anchor="end" fill="#112b57" font-weight="700">56.66</text>
+    <rect x="452" y="101" width="266" height="12" rx="4" fill="#dae7f0"/>
+    <rect x="452" y="101" width="244.856" height="12" rx="4.000" fill="#0caaa5"/>
+    <text x="800" y="113" text-anchor="end" fill="#006c70" font-weight="700">+5.06</text>
+    <text x="22" y="148" text-anchor="start" fill="#122c51" font-weight="400">Plan-and-Solve</text>
+    <text x="306" y="148" text-anchor="end" fill="#46617a" font-weight="400">49.36</text>
+    <text x="409" y="148" text-anchor="end" fill="#112b57" font-weight="700">51.05</text>
+    <rect x="452" y="136" width="266" height="12" rx="4" fill="#dae7f0"/>
+    <rect x="452" y="136" width="81.525" height="12" rx="4.000" fill="#0caaa5"/>
+    <text x="800" y="148" text-anchor="end" fill="#006c70" font-weight="700">+1.69</text>
+    <text x="22" y="183" text-anchor="start" fill="#122c51" font-weight="400">Self-Refine</text>
+    <text x="306" y="183" text-anchor="end" fill="#46617a" font-weight="400">53.83</text>
+    <text x="409" y="183" text-anchor="end" fill="#112b57" font-weight="700">57.37</text>
+    <rect x="452" y="171" width="266" height="12" rx="4" fill="#dae7f0"/>
+    <rect x="452" y="171" width="171.567" height="12" rx="4.000" fill="#0caaa5"/>
+    <text x="800" y="183" text-anchor="end" fill="#006c70" font-weight="700">+3.55</text>
+    <text x="22" y="218" text-anchor="start" fill="#122c51" font-weight="400">Self-Consistency</text>
+    <text x="306" y="218" text-anchor="end" fill="#46617a" font-weight="400">49.54</text>
+    <text x="409" y="218" text-anchor="end" fill="#112b57" font-weight="700">54.34</text>
+    <rect x="452" y="206" width="266" height="12" rx="4" fill="#dae7f0"/>
+    <rect x="452" y="206" width="232.009" height="12" rx="4.000" fill="#0caaa5"/>
+    <text x="800" y="218" text-anchor="end" fill="#006c70" font-weight="700">+4.80</text>
+    <text x="22" y="253" text-anchor="start" fill="#122c51" font-weight="400">Best-of-N</text>
+    <text x="306" y="253" text-anchor="end" fill="#46617a" font-weight="400">50.20</text>
+    <text x="409" y="253" text-anchor="end" fill="#112b57" font-weight="700">52.61</text>
+    <rect x="452" y="241" width="266" height="12" rx="4" fill="#dae7f0"/>
+    <rect x="452" y="241" width="116.464" height="12" rx="4.000" fill="#0caaa5"/>
+    <text x="800" y="253" text-anchor="end" fill="#006c70" font-weight="700">+2.41</text>
+    <text x="22" y="288" text-anchor="start" fill="#122c51" font-weight="400">Constrained Beam</text>
+    <text x="306" y="288" text-anchor="end" fill="#46617a" font-weight="400">56.82</text>
+    <text x="409" y="288" text-anchor="end" fill="#112b57" font-weight="700">58.49</text>
+    <rect x="452" y="276" width="266" height="12" rx="4" fill="#dae7f0"/>
+    <rect x="452" y="276" width="80.801" height="12" rx="4.000" fill="#0caaa5"/>
+    <text x="800" y="288" text-anchor="end" fill="#006c70" font-weight="700">+1.67</text>
+    <text x="22" y="323" text-anchor="start" fill="#122c51" font-weight="400">MCTS</text>
+    <text x="306" y="323" text-anchor="end" fill="#46617a" font-weight="400">50.97</text>
+    <text x="409" y="323" text-anchor="end" fill="#112b57" font-weight="700">52.67</text>
+    <rect x="452" y="311" width="266" height="12" rx="4" fill="#dae7f0"/>
+    <rect x="452" y="311" width="82.150" height="12" rx="4.000" fill="#0caaa5"/>
+    <text x="800" y="323" text-anchor="end" fill="#006c70" font-weight="700">+1.70</text>
+    <text x="22" y="366" text-anchor="start" fill="#122c51" font-weight="700">Mean</text>
+    <text x="306" y="366" text-anchor="end" fill="#46617a" font-weight="700">51.31</text>
+    <text x="409" y="366" text-anchor="end" fill="#112b57" font-weight="700">53.93</text>
+    <rect x="452" y="354" width="266" height="12" rx="4" fill="#dae7f0"/>
+    <rect x="452" y="354" width="126.915" height="12" rx="4.000" fill="#106d77"/>
+    <text x="800" y="366" text-anchor="end" fill="#006c70" font-weight="700">+2.62</text>
+  </g>
+</svg>
