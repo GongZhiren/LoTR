@@ -125,7 +125,18 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="execute HumanEval in an externally isolated environment only",
     )
-    return parser.parse_args()
+    parser.add_argument(
+        "--probe-scale",
+        type=float,
+        help="override the controller scale for a development sweep",
+    )
+    args = parser.parse_args()
+    if args.probe_scale is not None:
+        if args.identity:
+            parser.error("--identity does not use --probe-scale")
+        if not 0 < args.probe_scale < float("inf"):
+            parser.error("--probe-scale must be positive and finite")
+    return args
 
 
 def vote_parser(model_key, dataset, assignment=None, default="tail_first"):
@@ -168,6 +179,7 @@ def main() -> None:
         raise FileExistsError(args.output)
     bundle = load_model(
         args.checkpoint or spec["checkpoint"],
+        revision=None if args.checkpoint else spec["revision"],
         dtype=spec["dtype"],
         device=args.device,
         load_in_4bit=bool(spec["load_in_4bit"]),
@@ -187,7 +199,11 @@ def main() -> None:
     generator = Generator(
         bundle,
         artifact,
-        probe_scale=float((artifact.metadata if artifact else spec)["probe_scale"]),
+        probe_scale=(
+            args.probe_scale
+            if args.probe_scale is not None
+            else float((artifact.metadata if artifact else spec)["probe_scale"])
+        ),
         assignment=args.assignment,
         schedule=RoutingSchedule(
             minimum_sentence_tokens=int(runtime["minimum_sentence_tokens"]),

@@ -13,7 +13,8 @@ Each CSV gives one row per dataset and procedure. Scores use a 0–100 scale. DR
 | Head assignment | [Llama 8B](llama/matching.csv) | [Run head assignment](../REPRODUCIBILITY.md#state-and-head-assignment) |
 | Head layout | [Llama 8B](llama/layout.csv) | [Run head layout](../REPRODUCIBILITY.md#state-and-head-assignment) |
 | Larger backbones | [Qwen3 32B](qwen32/scale.csv) · [Llama 70B](llama70/scale.csv) | [Run larger backbones](../REPRODUCIBILITY.md#larger-backbones) |
+| Probe scale | [Llama 8B](llama/development.csv) | [Run development sweep](../REPRODUCIBILITY.md#probe-scale-on-development-questions) |
 
-Average the rows of a single file with equal weight. Differences in percentage points subtract the unrounded means. Relative improvement divides this difference by the Identity mean. The completion-token columns average the tokens generated across all calls per question, including candidates and intermediate drafts.
+Average the rows of a single comparison with equal weight. Group the probe sweep by scale before averaging over tasks. Differences in percentage points subtract the unrounded means. Relative improvement divides this difference by the Identity mean. The completion-token columns average the tokens generated across all calls per question, including candidates and intermediate drafts.
 
 The state-count panel compares one and six states. The assignment panel compares learned, mismatched and shuffled head assignments at fixed gate values for each prefix. The head layout panel compares the learned and shuffled layouts across three procedures. Its Self-Refine rows overlap the assignment panel. The larger-backbone, assignment and layout panels use the same 1,000 questions. Keep these panels separate from the main results.

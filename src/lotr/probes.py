@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import zlib
 
 import numpy as np
 import torch
@@ -29,6 +30,37 @@ class LayerProbes(nn.Module):
         return state
 
 
+def trajectory_split(records, fraction=0.1, seed=42):
+    """Hold out whole trajectories within each dataset and strategy.
+
+    Indices refer to the supplied sequence of eligible sentence readouts.
+    A problem can occur under multiple strategies.
+    """
+    if not 0 < fraction < 1:
+        raise ValueError("validation fraction must be between zero and one")
+    aliases = {"chain_of_thought": "cot", "plan_and_solve": "plan_solve"}
+    strata, keys = {}, []
+    for row in records:
+        name = row["paradigm"]
+        group = (row["dataset"], aliases.get(name, name))
+        uid = str(row["trajectory_id"])
+        keys.append((group, uid))
+        strata.setdefault(group, {})[uid] = None
+    held_out = set()
+    for group, ids in sorted(strata.items()):
+        # Reserve at least one trajectory per stratum, including singletons.
+        offset = zlib.crc32("\0".join(group).encode())
+        generator = torch.Generator().manual_seed(seed + offset)
+        order = torch.randperm(len(ids), generator=generator).tolist()
+        count = max(1, min(round(len(ids) * fraction), len(ids) - 1))
+        values = list(ids)
+        held_out.update((group, values[i]) for i in order[:count])
+    if not held_out or sum(map(len, strata.values())) == len(held_out):
+        raise ValueError("need two eligible trajectories in at least one stratum")
+    mask = torch.tensor([key in held_out for key in keys], dtype=torch.bool)
+    return torch.where(~mask)[0], torch.where(mask)[0]
+
+
 def fit_layer_probes(
     layer_readouts: np.ndarray,
     targets: torch.Tensor,
@@ -40,6 +72,7 @@ def fit_layer_probes(
     weight_decay: float = 1e-4,
     batch_size: int = 256,
     validation_fraction: float = 0.1,
+    trajectory_rows=None,
     seed: int = 42,
     device: str = "cuda",
 ) -> tuple[LayerProbes, dict[str, float]]:
@@ -55,10 +88,19 @@ def fit_layer_probes(
     if len(targets) != n:
         raise ValueError("targets must have one row per selected readout")
     num_states = int(targets.shape[1])
-    split_generator = torch.Generator().manual_seed(seed)
-    order = torch.randperm(n, generator=split_generator)
-    n_val = max(1, min(int(n * validation_fraction), n - 2))
-    val_indices, train_indices = order[:n_val], order[n_val:]
+    if trajectory_rows is not None:
+        train_indices, val_indices = trajectory_split(
+            trajectory_rows, validation_fraction, seed
+        )
+        if len(train_indices) + len(val_indices) != n:
+            raise ValueError("trajectory metadata must align with selected readouts")
+    else:
+        if n < 3:
+            raise ValueError("need at least three readouts")
+        split_generator = torch.Generator().manual_seed(seed)
+        order = torch.randperm(n, generator=split_generator)
+        n_val = max(1, min(int(n * validation_fraction), n - 2))
+        val_indices, train_indices = order[:n_val], order[n_val:]
     model = LayerProbes(hidden_size, num_states, num_layers, foundation_layers)
     metrics: dict[str, float] = {}
     target_cpu = targets.float().cpu()
@@ -67,8 +109,9 @@ def fit_layer_probes(
         x = torch.from_numpy(np.asarray(layer_readouts[rows, layer], dtype=np.float32))
         layer_seed = seed + layer * 10_000
         torch.manual_seed(layer_seed)
-        layer_generator = torch.Generator().manual_seed(layer_seed)
         probe = nn.Linear(hidden_size, num_states).to(device)
+        # The first minibatch permutation follows linear-layer initialization.
+        layer_generator = torch.Generator().set_state(torch.get_rng_state())
         optimizer = torch.optim.AdamW(
             probe.parameters(), lr=learning_rate, weight_decay=weight_decay
         )

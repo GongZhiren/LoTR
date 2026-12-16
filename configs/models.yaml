@@ -1,27 +1,32 @@
 models:
   llama_3_1_8b:
     checkpoint: meta-llama/Meta-Llama-3.1-8B-Instruct
+    revision: "0e9e39f249a16976918f6564b8830bc894c89659"
     dtype: bfloat16
     load_in_4bit: false
     probe_scale: 0.5
   qwen_2_5_14b:
     checkpoint: Qwen/Qwen2.5-14B-Instruct
+    revision: "cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8"
     dtype: bfloat16
     load_in_4bit: false
     probe_scale: 0.25
   mixtral_8x7b:
     checkpoint: mistralai/Mixtral-8x7B-Instruct-v0.1
+    revision: "eba92302a2861cdc0098cc54bc9f17cb2c47eb61"
     dtype: bfloat16
     load_in_4bit: true
     probe_scale: 0.5
   qwen32:
     checkpoint: Qwen/Qwen3-32B
+    revision: "9216db5781bf21249d130ec9da846c4624c16137"
     dtype: bfloat16
     load_in_4bit: false
     probe_scale: 0.5
     chat_options: {enable_thinking: false}
   llama70:
     checkpoint: meta-llama/Llama-3.1-70B-Instruct
+    revision: "1605565b47bb9346c5515c34102e054115b4f98b"
     dtype: bfloat16
     load_in_4bit: false
     probe_scale: 0.5

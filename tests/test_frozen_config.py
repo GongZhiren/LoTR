@@ -74,3 +74,27 @@ def test_bundled_controller_settings():
             assert key not in found
             found.add(key)
     assert found == set(models)
+
+
+def test_model_and_tokenizer_share_the_configured_snapshot(monkeypatch):
+    import re
+    from unittest.mock import MagicMock
+
+    from lotr import model
+
+    backbone = MagicMock()
+    tokenizer = MagicMock()
+    monkeypatch.setattr(model.AutoModelForCausalLM, "from_pretrained", backbone)
+    monkeypatch.setattr(model.AutoTokenizer, "from_pretrained", tokenizer)
+    monkeypatch.setattr(model, "HeadGateHooks", MagicMock())
+    for spec in load("models.yaml")["models"].values():
+        revision = spec["revision"]
+        assert re.fullmatch("[0-9a-f]{40}", revision)
+        model.load_model(spec["checkpoint"], revision=revision, device="cpu")
+        for loader in (backbone, tokenizer):
+            assert loader.call_args.args[0] == spec["checkpoint"]
+            assert loader.call_args.kwargs["revision"] == revision
+
+    model.load_model("local/backbone", device="cpu")
+    for loader in (backbone, tokenizer):
+        assert "revision" not in loader.call_args.kwargs

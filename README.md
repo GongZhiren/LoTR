@@ -5,8 +5,8 @@
 <h2 align="center">Logic-of-Thought Routing for Plug-and-Play Reasoning of LLMs</h2>
 
 <p align="center">
-  LoTR adapts attention heads at each step with frozen weights and no extra model calls.<br>
-  <strong>5.11% higher mean score</strong> on Llama 3.1 8B with <strong>0.12% fewer completion tokens</strong>
+  LoTR adapts attention heads at each step with frozen weights and no separate routing call.<br>
+  <strong>5.11% higher mean score</strong> on Llama 3.1 8B with <strong>0.12% fewer completion tokens on average</strong>
 </p>
 
 <p align="center">
@@ -74,10 +74,10 @@ Each backbone has its own controller. Self-Consistency draws three candidates pe
 
 | Model | Identity → LoTR | Gain |
 |---|---:|---:|
-| [Qwen2.5 14B](results/qwen/shared.csv) | 72.21 → **72.50** | +0.28 pp |
-| [Mixtral 8×7B](results/mixtral/shared.csv) | 47.89 → **49.28** | +1.39 pp |
-| [Qwen3 32B](results/qwen32/shared.csv) | 76.39 → **77.82** | +1.43 pp |
-| [Llama 3.1 70B](results/llama70/shared.csv) | 78.17 → **79.95** | +1.77 pp |
+| [Qwen2.5 14B](results/qwen/shared.csv) | 71.71 → **71.87** | +0.16 pp |
+| [Mixtral 8×7B](results/mixtral/shared.csv) | 47.26 → **48.40** | +1.14 pp |
+| [Qwen3 32B](results/qwen32/shared.csv) | 76.14 → **77.07** | +0.93 pp |
+| [Llama 3.1 70B](results/llama70/shared.csv) | 77.17 → **78.70** | +1.52 pp |
 
 [Scores by task](https://gongzhiren.github.io/LoTR-website/#results) · [Reproduce the shared evaluation](REPRODUCIBILITY.md#shared-questions-across-backbones) · [All result tables](results/)
 
@@ -95,7 +95,7 @@ On Llama 3.1 8B, the six-state controller improves the three-task mean by **2.96
 
 [Per-task and procedure scores](results/llama/state_count.csv) · [Reproduce the comparison](REPRODUCIBILITY.md#state-count-comparison)
 
-Separately, the [learned head layout](results/llama/layout.csv) scores 3.01 points above a random permutation on average across three procedures. The [assignment experiments](REPRODUCIBILITY.md#state-and-head-assignment) hold gate values fixed at each prefix.
+Separately, the [learned head layout](results/llama/layout.csv) scores 2.55 points above a random permutation on average across three procedures. The [assignment experiments](REPRODUCIBILITY.md#state-and-head-assignment) hold gate values fixed at each prefix.
 
 </details>
 

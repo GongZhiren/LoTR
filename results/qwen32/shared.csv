@@ -1,5 +1,5 @@
 dataset,paradigm,questions,metric,identity_pct,lotr_pct
 qasc,self_consistency,200,accuracy,79.500000000,82.500000000
 scienceqa_text,self_consistency,200,accuracy,88.000000000,90.500000000
-boolq,self_consistency,200,accuracy,85.500000000,87.500000000
+boolq,self_consistency,200,accuracy,84.500000000,84.500000000
 drop,self_consistency,200,answer_f1,52.550144513,50.777660807

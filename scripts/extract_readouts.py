@@ -70,6 +70,7 @@ def main() -> None:
         raise ValueError("empty trajectory bank")
     bundle = load_model(
         args.checkpoint or spec["checkpoint"],
+        revision=None if args.checkpoint else spec["revision"],
         dtype=spec["dtype"],
         device=args.device,
         load_in_4bit=bool(spec["load_in_4bit"]),
@@ -90,6 +91,7 @@ def main() -> None:
                 "checkpoint": spec["checkpoint"],
                 "layers": num_layers,
                 "hidden": hidden_size,
+                "trajectories": len(trajectories),
             }
         )
         + "\n"
@@ -110,7 +112,7 @@ def main() -> None:
 
     row = 0
     with args.output_prefix.with_suffix(".jsonl").open("w", encoding="utf-8") as sink:
-        for record in trajectories:
+        for record_index, record in enumerate(trajectories):
             sentence_index = 0
             for segment in record["segments"]:
                 prompt_ids = [int(token) for token in segment["prompt_ids"]]
@@ -132,6 +134,7 @@ def main() -> None:
                     sink.write(
                         json.dumps(
                             {
+                                "trajectory_index": record_index,
                                 "trajectory_id": str(record["id"]),
                                 "sentence_index": sentence_index,
                                 "dataset": record["dataset"],

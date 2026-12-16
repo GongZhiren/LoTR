@@ -13,7 +13,7 @@ python -m pytest
 python scripts/smoke_train.py
 ```
 
-Use the model keys and precision settings in [models.yaml](configs/models.yaml). Model access and data sources are listed [here](docs/SOURCES.md). A local backbone can be supplied with --checkpoint in any model-loading script. Use the same model and tokenizer for collection, compilation and evaluation. The example scripts expect the bundled controller directories under artifacts/.
+Use the model keys and precision settings in [models.yaml](configs/models.yaml). Model access and data sources are listed [here](docs/SOURCES.md). Each runner loads the model and tokenizer from the same pinned revision. To work offline, download that revision and pass its directory via `--checkpoint`. Keep the tokenizer configuration and chat template with the weights for collection, compilation and evaluation. The example scripts expect the bundled controller directories under artifacts/.
 
 ## Preparing data
 
@@ -42,6 +42,22 @@ python scripts/run_panel.py --model llama --suite states \
 
 The resulting summary.json reports one macro per arm. Compare its cell scores with [the 12 matched combinations](results/llama/state_count.csv). Score columns in this CSV use a 0–100 scale. Equal weighting across tasks and procedures gives 53.612, 53.731 and 56.568 for Identity, one state and six states.
 
+## Probe scale on development questions
+
+Use the Llama 8B controller and CoT to reproduce [the scale sweep](results/llama/development.csv). The four development subsets are separate from the Llama evaluation. Average the four accuracy differences equally at each scale. The main runs use the checkpoint default of 0.50.
+
+```bash
+mkdir -p runs/development
+for task in boolq folio gsm8k mmlu; do
+  python scripts/prepare_data.py --panel development --dataset "$task" --output "data/development/$task.jsonl"
+  args=(--model-key llama_3_1_8b --paradigm chain_of_thought --dataset "$task" --data "data/development/$task.jsonl")
+  python scripts/run_paradigm.py "${args[@]}" --identity --output "runs/development/$task-identity.jsonl"
+  for beta in 0.20 0.35 0.45 0.50 0.65 0.80; do
+    python scripts/run_paradigm.py "${args[@]}" --probe-scale "$beta" --output "runs/development/$task-$beta.jsonl"
+  done
+done
+```
+
 ## Main panels
 
 Self-Consistency votes use the first mention on BoolQ, MMLU and FOLIO for Llama 8B. The remaining primary tasks use the tail-first rule. The voting rule is fixed for both arms before final scoring. The [shared](#shared-questions-across-backbones) and [head-layout](#state-and-head-assignment) experiments specify their own vote settings.
@@ -59,7 +75,11 @@ done
 python scripts/run_panel.py --model qwen --suite main --data-dir data/qwen --output-dir runs/qwen-main
 ```
 
+The Qwen 14B comparison here includes four 100-question subsets used in task screening. For a common comparison of the four transfer models, use the [shared evaluation](#shared-questions-across-backbones).
+
 For Llama, prepare boolq, drop, humaneval, qasc, scienceqa_text, mmlu, narrativeqa and folio with --panel llama. For Mixtral, prepare codah, drop, humaneval and qasc with --panel mixtral. Use --plan to review the work. To execute the Llama and Mixtral commands below, replace --plan with --allow-code-execution inside the isolated environment described next.
+
+For DROP, compute token F1 against the first annotated span. For NarrativeQA, the input is a document summary and the target is the first reference answer. Search uses the same 3,200-token budget for expansion and judging in both arms. The number of calls can vary with response length. For the main Llama table, average completion tokens per question within each task and procedure, then average the 64 means equally.
 
 **HumanEval executes generated Python.** Run it inside a disposable isolated environment with no secrets, no network and explicit resource limits. Download models and benchmarks before isolating the runtime. Pass --allow-code-execution only inside that environment. The Python subprocess alone provides no sandbox. Rescoring saved HumanEval records also requires --data pointing to the matching question and test file.
 
@@ -100,7 +120,7 @@ Compare each output directory's summary.json against [chain-of-thought](results/
 
 Each model answers the same 200 questions per task on QASC, ScienceQA-text, BoolQ and DROP. Run this suite to compare Self-Consistency with and without routing. For each question, both arms draw three candidates at temperature 0.7 with up to 384 tokens per candidate. The earliest candidate breaks a voting tie. The four models use the same voting rules, including first mentions on BoolQ and ScienceQA-text and all eight options on QASC. Final scoring uses accuracy or DROP answer F1. Average the four scores with equal weight.
 
-Prepare the four files once. The data loader checks the ordered IDs, questions, answers and option order against the split manifest. If you already have the scale files, add `--source "data/scale/$task.jsonl"` to the preparation command.
+Prepare the four files once. The shared and scale panels use the same 200 BoolQ questions, disjoint from both the controller development pool and the 128-question calibration split. If you already prepared these panels, regenerate both BoolQ files in new output directories. The main panels use their own question lists. The data loader checks the ordered IDs, questions, answers and option order against the split manifest. If you already have the scale files, add `--source "data/scale/$task.jsonl"` to the preparation command.
 
 ```bash
 for task in qasc scienceqa_text boolq drop; do
@@ -163,6 +183,8 @@ python scripts/run_paradigm.py --model-key llama_3_1_8b --artifact work/controll
   --output runs/refit/lotr.jsonl
 ```
 
+The compilation suite restores the same problem order for each strategy. For the multi-state Llama 8B fit, all sentences from a trajectory stay together during probe validation. The same question can occur under another strategy. This split measures how well the probes recover the assigned states within the compilation bank. The one-state fit uses a sentence split. To reproduce the evaluation with a fixed fit, load the bundled controller. Fresh sampling and numerical differences can change the fitted states.
+
 You can start from your own tokenized [trajectory bank](configs/trajectory_schema.json). Supply both successful and unsuccessful examples for every state. Keep all prompt and completion token IDs in generation order. The extraction script writes memory-mapped layer readouts, final-layer features, a model description and sentence records under one prefix. Keep these files together. The compiler reads [method.yaml](configs/method.yaml). For a one-state fit, make a copy with num_states set to 1 and pass the copy via --config. Keep new artifacts outside the bundled directories.
 
 ## How compilation works
@@ -175,7 +197,7 @@ These settings describe the primary six-state recipe. For the 32B and 70B evalua
 | Readouts | mean hidden state of every layer over the sentence span (`hidden_states[l + 1]`; the last layer is the final-norm output) |
 | State basis | correct trajectories only; standardize, PCA-3 (fitted on a seeded ≤32k subset), row-normalize; K-means initialization on the subset, then 12 shuffled mini-batch passes; K = 6, seed 42 |
 | Soft targets | α* = 0.85 · softmax(−‖r̃ − c_k‖² / 2τ²) + 0.15 · one-hot, τ = 1 |
-| Probes | one linear sigmoid probe per routed layer (3 … L−1), BCE on soft targets, AdamW lr 1e-2, wd 1e-4, 30 epochs, batch 256; per-layer checkpoint with the lowest BCE on a seeded 10% split |
+| Probes | one linear sigmoid probe per routed layer (3 … L−1), BCE on soft targets, AdamW lr 1e-2, wd 1e-4, 30 epochs, batch 256; per-layer checkpoint with the lowest BCE on a seeded 10% split by trajectory within each dataset and strategy for the multi-state Llama 8B fit |
 | Template pools | every sentence is assigned to the argmax state of the final-layer probe; trajectories are visited in a seeded order (seed 42); the first 64 correct and 64 incorrect sentences of each state enter its pools |
 | Template objective | per state, optimize gate logits θ ∈ ℝ^{L×H} (init 3.0, layers 0–2 fixed to 1) with Adam (lr 0.05, 80 steps): −ℓ̄(correct) + 0.3 · ℓ̄(incorrect) + 0.3 · mean(1 − σ(θ))², 12 + 12 sentences per step (seed 0), batch 4 |
 
@@ -204,4 +226,4 @@ For multiple-choice scoring, provide the actual option count. A single letter on
 
 Average item scores inside each cell first. Then weight tasks and procedures equally. For a baseline score I and routed score R on a 0–100 scale, the absolute gain in points is R − I. The relative gain in percent is 100 × (R − I) / I.
 
-The per-problem random seed comes from the item ID and the base seed in [paradigms.yaml](configs/paradigms.yaml). Retain IDs when preparing data. Sampling and reduced precision can yield different trajectories across GPU types and software versions. Recompilation also depends on the generated trajectory bank. The bundled controllers fix all learned parameters.
+The per-problem random seed comes from the item ID and the base seed in [paradigms.yaml](configs/paradigms.yaml). Retain IDs when preparing data. For paired runs, use the same GPU type, precision and software versions in both arms. Even with fixed seeds, differences in sampling or reduced-precision arithmetic can change individual completions. For a reference GPU setup, use PyTorch 2.8.0 with CUDA 12.6, Transformers 4.57.1, Accelerate 1.11.0 and bitsandbytes 0.49.2 for four-bit inference. Recompilation also depends on the generated trajectory bank. The bundled controllers fix all learned parameters.

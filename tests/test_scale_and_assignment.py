@@ -157,6 +157,13 @@ def test_shared_questions_and_votes():
         assert shared["items"] == scale["items"][:200]
         assert shared["split"] == scale["split"]
         assert len({uid for uid, _ in shared["items"]}) == 200
+        if d == "boolq":
+            import hashlib
+
+            ordered = json.dumps(shared["items"], separators=(",", ":")).encode()
+            assert hashlib.sha256(ordered).hexdigest() == (
+                "6a6b6c139d97562745aa38eeed1e2f737e874e1ab4e09d1de752714139d99a8f"
+            )
         for m in panel["models"]:
             expected = "first_mention" if d in {"boolq", "scienceqa_text"} else "tail_first"
             assert vote_parser(MODELS[m], d) == expected

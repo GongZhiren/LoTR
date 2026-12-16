@@ -58,6 +58,7 @@ class ModelBundle:
 def load_model(
     model_name_or_path: str,
     *,
+    revision: str | None = None,
     dtype: str = "bfloat16",
     device: str = "cuda:0",
     load_in_4bit: bool = False,
@@ -77,10 +78,11 @@ def load_model(
         kwargs["low_cpu_mem_usage"] = True
     else:
         kwargs["torch_dtype"] = torch_dtype
-    model = AutoModelForCausalLM.from_pretrained(model_name_or_path, **kwargs)
+    source = {"revision": revision} if revision else {}
+    model = AutoModelForCausalLM.from_pretrained(model_name_or_path, **source, **kwargs)
     model.eval()
     model.requires_grad_(False)
-    tokenizer = AutoTokenizer.from_pretrained(model_name_or_path, use_fast=True)
+    tokenizer = AutoTokenizer.from_pretrained(model_name_or_path, use_fast=True, **source)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
     return ModelBundle(model=model, tokenizer=tokenizer, hooks=HeadGateHooks(model))

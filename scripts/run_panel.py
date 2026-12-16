@@ -20,6 +20,30 @@ MODELS = {
 }
 
 
+def merge_bank(outputs, target, order):
+    """Write the original problem order once per strategy, independent of job order."""
+    programs = {}
+    for path in outputs:
+        with path.open(encoding="utf-8") as source:
+            for line in source:
+                row = json.loads(line)
+                program = row["paradigm"]
+                key = f"{row['dataset']}/{row['id']}"
+                group = programs.setdefault(program, {})
+                if key in group:
+                    raise ValueError(f"duplicate trajectory {program}/{key}")
+                group[key] = line.rstrip("\n")
+    if not programs or len(set(order)) != len(order):
+        raise ValueError("invalid compilation order")
+    if any(set(records) != set(order) for records in programs.values()):
+        raise ValueError("incomplete compilation bank")
+    with target.open("x", encoding="utf-8") as sink:
+        tags = {"chain_of_thought": "cot", "plan_and_solve": "plan_solve"}
+        for program in sorted(programs, key=lambda p: tags.get(p, p)):
+            for key in order:
+                sink.write(programs[program][key] + "\n")
+
+
 def plan(name, model, config):
     scale = config["scale_panel"]
     if name == "shared":
@@ -185,11 +209,7 @@ def main():
         subprocess.run(command, check=True)
         outputs.append(f)
     if args.suite == "compile":
-        with (out / "bank.jsonl").open("xb") as sink:
-            for path in outputs:
-                with path.open("rb") as source:
-                    for line in source:
-                        sink.write(line)
+        merge_bank(outputs, out / "bank.jsonl", db["compilation_order"])
     else:
         command = [
             sys.executable,

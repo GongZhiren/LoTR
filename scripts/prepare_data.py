@@ -158,7 +158,7 @@ def main():
     parser.add_argument("--dataset", choices=sorted(SOURCES), required=True)
     parser.add_argument(
         "--panel",
-        choices=["llama", "qwen", "mixtral", "compilation", "scale", "shared"],
+        choices=["llama", "qwen", "mixtral", "compilation", "development", "scale", "shared"],
         required=True,
     )
     parser.add_argument(

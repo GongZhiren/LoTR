@@ -29,8 +29,21 @@ from lotr.states import fit_state_basis
 from lotr.templates import build_template_pools, fit_pathway_templates
 
 
-def shuffled_trajectory_order(records: list[dict], seed: int) -> np.ndarray:
+def shuffled_trajectory_order(
+    records: list[dict], seed: int, trajectory_count: int | None = None
+) -> np.ndarray:
     """Visit whole trajectories in a seeded order, keeping sentence order inside each."""
+
+    if trajectory_count is not None:
+        # Keep trajectories without a complete sentence in the permutation.
+        groups = [[] for _ in range(trajectory_count)]
+        for index, row in enumerate(records):
+            group = row["trajectory_index"]
+            if not 0 <= group < trajectory_count:
+                raise ValueError("invalid trajectory index")
+            groups[group].append(index)
+        perm = np.random.default_rng(seed).permutation(trajectory_count)
+        return np.asarray([i for k in perm for i in groups[k]], dtype=np.int64)
 
     def key(row: dict) -> tuple[str, str, str]:
         return (str(row["dataset"]), str(row["paradigm"]), str(row["trajectory_id"]))
@@ -96,10 +109,12 @@ def main() -> None:
         assigned_weight=float(method["soft_target_assigned_weight"]),
         seed=int(method["cluster_seed"]),
     )
+    grouped = args.model_key == "llama_3_1_8b" and num_states > 1
     probes, probe_metrics = fit_layer_probes(
         layer_readouts,
         basis.targets,
         rows=fit_rows,
+        trajectory_rows=(records[i] for i in fit_rows) if grouped else None,
         foundation_layers=foundation,
         epochs=int(method["probe_epochs"]),
         learning_rate=float(method["probe_learning_rate"]),
@@ -122,7 +137,9 @@ def main() -> None:
         .argmax(dim=-1)
         .numpy()
     )
-    order = shuffled_trajectory_order(records, int(template["record_shuffle_seed"]))
+    order = shuffled_trajectory_order(
+        records, int(template["record_shuffle_seed"]), meta.get("trajectories")
+    )
     correct_pools, incorrect_pools = build_template_pools(
         (
             (records[i]["input_ids"], int(assignments[i]), bool(records[i]["correct"]))
@@ -135,6 +152,7 @@ def main() -> None:
     )
     bundle = load_model(
         args.checkpoint or spec["checkpoint"],
+        revision=None if args.checkpoint else spec["revision"],
         dtype=spec["dtype"],
         device=args.device,
         load_in_4bit=bool(spec["load_in_4bit"]),
@@ -177,6 +195,7 @@ def main() -> None:
         "cluster_silhouette": basis.silhouette,
         "cluster_and_probe_rows": len(fit_rows),
         "probe_validation_bce": probe_metrics,
+        "probe_split": "stratified_trajectory" if grouped else "sentence",
         "template_estimator": "gradient_learned",
     }
     save_artifact(
