@@ -1,31 +1,173 @@
-# Reproducibility guide
+# Reproducing LoTR
 
-This document fixes the experimental contract behind the paper's numbers and
-explains what can and cannot be reproduced exactly.
+All commands run from the repository root in Bash. Follow the [installation and single-example walkthrough](README.md#quick-start) first. The examples write to new output paths. Choose a new directory for each run. Simultaneous runs need separate devices and output directories.
 
-## 1. Experimental boundary
+## Setup
 
-- **One artifact per backbone.** Each backbone is compiled once from a pooled
-  compilation bank (GSM8K, MMLU, FOLIO, HotpotQA; about 200 problems per dataset
-  under each of the eight paradigms). The same artifact is reused for every
-  evaluation dataset and paradigm reported for that backbone.
-- **Disjoint data.** No evaluation question is used for clustering, probe
-  fitting, template fitting, or hyperparameter selection.
-- **Matched control.** Every LoTR number is compared with an Identity arm that
-  uses the same questions, prompts, paradigm, decoding seed, stopping limits,
-  answer parser, and scorer, with every head gate fixed to 1.
-- **Equal-weight aggregation.** Panel averages weight datasets equally.
+The examples use a single CUDA device per model. Generation recomputes the full prefix with the past head gates preserved. Long trajectories, tree search and template training can require substantially more memory than the weights alone. Use a smaller evaluation limit when testing an installation. The [CPU walkthrough](scripts/smoke_train.py) requires no download.
 
-The constants live in four files:
+```bash
+python -m pip install -e '.[data,dev]'
+python scripts/verify_artifacts.py
+python -m pytest
+python scripts/smoke_train.py
+```
 
-| File | Content |
+Use the model keys and precision settings in [models.yaml](configs/models.yaml). Model access and data sources are listed [here](docs/SOURCES.md). A local backbone can be supplied with --checkpoint in any model-loading script. Use the same model and tokenizer for collection, compilation and evaluation. The example scripts expect the bundled controller directories under artifacts/.
+
+## Preparing data
+
+The preparation script downloads the upstream split, checks the normalized items and restores the order used for evaluation. The panel controls both the question list and the source split. Use an existing normalized JSONL with --source for offline work. Download sizes can be large, particularly for NarrativeQA.
+
+```bash
+for task in boolq drop scienceqa_text; do
+  python scripts/prepare_data.py --panel llama --dataset "$task" --output "data/states/$task.jsonl"
+done
+```
+
+For custom tasks, pass the normalized file directly to scripts/run_paradigm.py. Each line contains a stable id, question and answer. Multiple-choice items need an ordered choices list and a single letter as the answer. The dataset key selects the scoring type through [paper_panels.yaml](configs/paper_panels.yaml).
+
+```json
+{"id":"example-1","question":"Which value is even?","choices":["3","4","7","9"],"answer":"B"}
+```
+
+## State-count comparison
+
+Use the three data files prepared above. The runner loads the independent one-state and six-state controllers in turn, alongside a matched Identity baseline. The full comparison uses 36 runs. Add --plan to print the run list without loading a model.
+
+```bash
+python scripts/run_panel.py --model llama --suite states \
+  --data-dir data/states --output-dir runs/states
+```
+
+The resulting summary.json reports one macro per arm. Compare its cell scores with [the 12 matched combinations](results/llama/state_count.csv). Score columns in this CSV use a 0–100 scale. Equal weighting across tasks and procedures gives 53.612, 53.731 and 56.568 for Identity, one state and six states.
+
+## Main panels
+
+Self-Consistency votes use the first mention on BoolQ, MMLU and FOLIO for Llama 8B. The remaining primary tasks use the tail-first rule. The voting rule is fixed for both arms before final scoring. The [shared](#shared-questions-across-backbones) and [head-layout](#state-and-head-assignment) experiments specify their own vote settings.
+
+| Model flag | Main panel |
 |---|---|
-| `configs/method.yaml` | state basis, probes, template fitting, online routing |
-| `configs/models.yaml` | checkpoints, precision, 4-bit loading, probe scale β |
-| `configs/paradigms.yaml` | decoding, sampling, and search budgets of the eight paradigms |
-| `configs/paper_panels.yaml` | benchmark membership, metrics, and aggregation per panel |
+| llama | 8 procedures × 8 tasks |
+| qwen | Self-Refine on 6 tasks |
+| mixtral | Chain-of-thought on 4 tasks |
 
-## 2. Offline compilation
+```bash
+for task in boolq mmlu qasc scienceqa_text codah hellaswag; do
+  python scripts/prepare_data.py --panel qwen --dataset "$task" --output "data/qwen/$task.jsonl"
+done
+python scripts/run_panel.py --model qwen --suite main --data-dir data/qwen --output-dir runs/qwen-main
+```
+
+For Llama, prepare boolq, drop, humaneval, qasc, scienceqa_text, mmlu, narrativeqa and folio with --panel llama. For Mixtral, prepare codah, drop, humaneval and qasc with --panel mixtral. Use --plan to review the work. To execute the Llama and Mixtral commands below, replace --plan with --allow-code-execution inside the isolated environment described next.
+
+**HumanEval executes generated Python.** Run it inside a disposable isolated environment with no secrets, no network and explicit resource limits. Download models and benchmarks before isolating the runtime. Pass --allow-code-execution only inside that environment. The Python subprocess alone provides no sandbox. Rescoring saved HumanEval records also requires --data pointing to the matching question and test file.
+
+```bash
+python scripts/run_panel.py --model llama --suite main --data-dir data/llama \
+  --output-dir runs/llama-main --plan
+python scripts/run_panel.py --model mixtral --suite main --data-dir data/mixtral \
+  --output-dir runs/mixtral-main --plan
+```
+
+**QASC** uses all eight choices in the prompt, vote and final answer parser. Scores from runs requesting only A–E are not comparable. Do not merge such records. Candidate selection and final scoring are separate. The primary Llama Self-Consistency runs on BoolQ, FOLIO and MMLU use the first-mention vote convention. The remaining primary cells with five or fewer choices use the tail-first vote convention.
+
+## Mixtral across procedures
+
+Use one Mixtral 8×7B controller for both runs. The two suites share CODAH (250 questions), DROP (250), HumanEval (50) and QASC (250). The main suite uses chain-of-thought. Self-Consistency draws three candidates with a temperature of 0.7 and up to 384 tokens each. Each suite compares Identity and LoTR at its own call budget.
+
+Prepare the inputs and download the backbone before isolating the evaluation environment.
+
+```bash
+for task in codah drop humaneval qasc; do
+  python scripts/prepare_data.py --panel mixtral --dataset "$task" --output "data/mixtral/$task.jsonl"
+done
+```
+
+Both suites execute generated Python. Run the following commands only in the isolated environment described above, with a local copy of the backbone. Use --plan in place of --allow-code-execution to inspect the runs without evaluating code.
+
+```bash
+for suite in main consistency; do
+  python scripts/run_panel.py --model mixtral --suite "$suite" \
+    --data-dir data/mixtral --output-dir "runs/mixtral-$suite" \
+    --checkpoint models/Mixtral-8x7B-Instruct-v0.1 --allow-code-execution
+done
+```
+
+Compare each output directory's summary.json against [chain-of-thought](results/mixtral/main.csv) or [Self-Consistency](results/mixtral/consistency.csv). Compute each mean separately over the same four tasks.
+
+## Shared questions across backbones
+
+Each model answers the same 200 questions per task on QASC, ScienceQA-text, BoolQ and DROP. Run this suite to compare Self-Consistency with and without routing. For each question, both arms draw three candidates at temperature 0.7 with up to 384 tokens per candidate. The earliest candidate breaks a voting tie. The four models use the same voting rules, including first mentions on BoolQ and ScienceQA-text and all eight options on QASC. Final scoring uses accuracy or DROP answer F1. Average the four scores with equal weight.
+
+Prepare the four files once. The data loader checks the ordered IDs, questions, answers and option order against the split manifest. If you already have the scale files, add `--source "data/scale/$task.jsonl"` to the preparation command.
+
+```bash
+for task in qasc scienceqa_text boolq drop; do
+  python scripts/prepare_data.py --panel shared --dataset "$task" --output "data/shared/$task.jsonl"
+done
+python scripts/run_panel.py --model qwen --suite shared --data-dir data/shared --output-dir runs/shared/qwen
+```
+
+For another model, replace both occurrences of `qwen` with `mixtral`, `qwen32` or `llama70`. Install the quantization extra for Mixtral. Each run uses one device and the controller for the selected model. To inspect the eight cells without loading the backbone, append `--plan`. Use `--checkpoint` to select a local copy of that backbone.
+
+The 1,000-question scale panel extends these same questions by 100 each on QASC and ScienceQA-text. The Mixtral procedure comparison uses a separate set with CODAH and HumanEval. Its 800 questions serve a different comparison. Keep the output directories separate.
+
+## Larger backbones
+
+The scale panel compares Identity and LoTR on the same 1,000 questions for each backbone. Both use three candidates per problem, a temperature of 0.7 and up to 384 generated tokens per candidate. Qwen3 runs with thinking mode disabled. The probe scale is 0.50 for both controllers. Qwen3 uses six states and Llama 70B uses five. Use the supplied controllers for this panel. The training example below describes the primary panel.
+
+```bash
+for task in qasc scienceqa_text boolq drop; do
+  python scripts/prepare_data.py --panel scale --dataset "$task" --output "data/scale/$task.jsonl"
+done
+python scripts/run_panel.py --suite scale --model qwen32 --data-dir data/scale --output-dir runs/scale/qwen32
+python scripts/run_panel.py --suite scale --model llama70 --data-dir data/scale --output-dir runs/scale/llama70
+```
+
+Each command loads one BF16 backbone on a single device. Allow room for activations in addition to model weights. Use `--plan` to list the eight runs per model. For a short trial, use `scripts/run_paradigm.py` with the corresponding model key, `--paradigm self_consistency` and `--limit 1`. On BoolQ and ScienceQA-text, candidate voting uses first mentions. QASC uses A–H throughout. The selected answer is scored with the same final scorer as the main panel. The macro gives equal weight to the four task scores.
+
+## State and head assignment
+
+Use the same four data files as the scale panel. With Llama 3.1 8B, run Self-Refine with Identity and three assignments of the six-state controller.
+
+```bash
+python scripts/run_panel.py --model llama --suite matching --data-dir data/scale --output-dir runs/matching
+```
+
+For each prefix and layer, `matched` uses the learned assignment. To construct `mismatch`, permute the state templates, rank heads by the resulting gate values and redistribute the original sorted gate values in that order. The `shuffle` control randomly reassigns those original values among heads. Both controls preserve the post-clipping values at a given prefix. Generated prefixes can subsequently diverge. Compare the macro scores of matched and mismatched routing to isolate the effect of the assignment. The control seed is 17.
+
+To isolate head placement across three procedures, compare the learned layout to the same gates permuted within layers. This panel uses the 1,000 questions above and runs two arms for each task and procedure. Self-Consistency uses three candidates and the tail-first vote rule for BoolQ and ScienceQA-text. QASC uses all eight labels.
+
+```bash
+python scripts/run_panel.py --model llama --suite layout --data-dir data/scale --output-dir runs/layout
+```
+
+In `summary.json`, the reference is `shuffle`. The `matched` row reports the learned layout's advantage in percentage points. To rescore the saved predictions, run `python scripts/score_predictions.py runs/layout/*.jsonl --reference shuffle`. The [12 cells](results/llama/layout.csv) include the same four Self-Refine pairs as the matching panel. Count those pairs once when averaging across the three procedures.
+
+## Training a controller
+
+The compilation bank spans GSM8K, MMLU, FOLIO and HotpotQA. Each contributes 200 questions per procedure. Generating all 6,400 trajectories and extracting readouts is expensive. Use the precomputed controllers for inference, or start with the small offline example above.
+
+```bash
+for task in gsm8k mmlu folio hotpotqa; do
+  python scripts/prepare_data.py --dataset "$task" --panel compilation --output "data/train/$task.jsonl"
+done
+python scripts/run_panel.py --suite compile --model llama --data-dir data/train --output-dir work/traces
+python scripts/extract_readouts.py --trajectories work/traces/bank.jsonl \
+  --model-key llama_3_1_8b --output-prefix work/readouts
+python scripts/compile_artifact.py --readouts work/readouts \
+  --model-key llama_3_1_8b --output work/controller
+python scripts/run_paradigm.py --model-key llama_3_1_8b --artifact work/controller \
+  --data data/states/boolq.jsonl --dataset boolq --paradigm vanilla --limit 2 \
+  --output runs/refit/lotr.jsonl
+```
+
+You can start from your own tokenized [trajectory bank](configs/trajectory_schema.json). Supply both successful and unsuccessful examples for every state. Keep all prompt and completion token IDs in generation order. The extraction script writes memory-mapped layer readouts, final-layer features, a model description and sentence records under one prefix. Keep these files together. The compiler reads [method.yaml](configs/method.yaml). For a one-state fit, make a copy with num_states set to 1 and pass the copy via --config. Keep new artifacts outside the bundled directories.
+
+## How compilation works
+
+These settings describe the primary six-state recipe. For the 32B and 70B evaluations, load the bundled [scale controllers](artifacts/scale/). The 70B controller uses five states. The example training bank above is for the main study.
 
 | Stage | Specification |
 |---|---|
@@ -43,44 +185,23 @@ backbone. As in the code that produced the paper's artifacts, the prefix is
 truncated to its first 160 tokens and prefixes shorter than 8 tokens are
 skipped (`template_fitting.max_tokens` / `min_tokens`).
 
-## 3. Online routing
+## Online routing
 
 | Item | Specification |
 |---|---|
 | Gate location | concatenated head outputs, immediately before `o_proj` |
 | Update trigger | a delimiter token closing a sentence of ≥ 6 tokens, ≥ 2 tokens after the previous update, at most 8 updates per generation call |
 | Readout | mean hidden state of each routed layer over the closed sentence (delimiter excluded) |
-| Mixture | independent sigmoid activations σ(β · logits); β = 0.5 (Llama, Mixtral), 0.25 (Qwen) |
+| Mixture | independent sigmoid activations σ(β · logits); β = 0.25 for Qwen2.5 14B and 0.50 for Llama 8B, Mixtral, Qwen3 32B and Llama 70B |
 | Gates | Σ_k q_k M_k, clipped to [0, 1]; layers 0–2 stay at 1 |
 | Causality | a new route applies from the boundary position on; earlier positions keep their gates; no key–value cache |
 
-## 4. Determinism and expected variation
+## Scoring and interpretation
 
-- Clustering, PCA subset, probe split, and pool visiting order use seed 42;
-  template mini-batches use seed 0.
-- Sampled paradigms (self-consistency, best-of-N, and the expansion steps of
-  constrained beam and mini-MCTS) draw from a per-problem seed derived from the
-  problem id, so the Identity and LoTR arms see common random numbers.
-- Exact floating-point equality across GPU types, drivers, and library versions
-  is not expected. Re-extracted readouts match the archived ones used for the
-  paper at cosine ≥ 0.997; recompiling therefore yields an artifact close to,
-  but not bit-identical with, the released one. Use the released artifacts to
-  reproduce the paper's routing exactly.
-- Compare arms on matched questions and seeds from the raw per-problem records,
-  never from rounded table entries.
+Use scripts/score_predictions.py with the record files for one complete comparison. It requires identical IDs, gold answers, seeds, inputs and decoding settings within each matched set. Use --single-arm for a single run. A record stores the unrounded per-item score on a 0–1 scale, the returned answer, completion counts, and the segments needed for training. Summary scores are percentages. Answer F1 applies to DROP and NarrativeQA, executable pass rate to HumanEval, and accuracy to the remaining tasks.
 
-## 5. Hardware
+For multiple-choice scoring, provide the actual option count. A single letter on the last nonempty line takes precedence, including a letter inside common formatting marks. A labelled option such as `B. future tense` is accepted as a direct reply or immediately after an answer cue. The scorer then looks for an explicit answer declaration and falls back to the task parser when the response has no such commitment. An out-of-range final label earns zero. Use the same rule for every method. Scoring a stored completion does not repeat the candidate vote.
 
-Llama-3.1-8B and Qwen2.5-14B run in bf16; Mixtral-8×7B runs with 4-bit weights
-(bitsandbytes default 4-bit type) and bf16 compute. Template fitting needs
-gradients only for the small `[L, H]` gate-logit tensor. Compiling the final
-Llama templates (80 updates per state, 12 + 12 sentences per update) takes
-about 20 minutes on one 48 GB RTX 6000 Ada; trajectory collection and readout
-extraction dominate the offline cost.
+Average item scores inside each cell first. Then weight tasks and procedures equally. For a baseline score I and routed score R on a 0–100 scale, the absolute gain in points is R − I. The relative gain in percent is 100 × (R − I) / I.
 
-## 6. Recommended verification sequence
-
-1. `python scripts/verify_artifacts.py` and `pytest` on CPU.
-2. Run one paradigm on a small slice of one benchmark with `--identity` and
-   with the released artifact; confirm identical ids, prompts, and seeds.
-3. Scale to the full panels in `configs/paper_panels.yaml`.
+The per-problem random seed comes from the item ID and the base seed in [paradigms.yaml](configs/paradigms.yaml). Retain IDs when preparing data. Sampling and reduced precision can yield different trajectories across GPU types and software versions. Recompilation also depends on the generated trajectory bank. The bundled controllers fix all learned parameters.

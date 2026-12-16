@@ -77,7 +77,12 @@ class SelfConsistency(_ParallelSampling):
     def run(self, sample: Sample) -> ParadigmResult:
         candidates = self._candidates(sample)
         keys = [
-            vote_key(call.text, sample.task_type, self.vote_choice_parser)
+            vote_key(
+                call.text,
+                sample.task_type,
+                self.vote_choice_parser,
+                choice_count=len(sample.choices or ()),
+            )
             for call in candidates
         ]
         counts: dict[str, int] = {}

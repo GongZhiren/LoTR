@@ -49,6 +49,14 @@ TASK_REASONING_CUES: dict[str, str] = {
 }
 
 
+def _format_range(text: str, choices: Sequence[Any] | None) -> str:
+    """Keep the five-letter convention for short lists and cover every longer list."""
+    count = len(choices or ())
+    if count > 26:
+        raise ValueError("at most 26 lettered choices are supported")
+    return text.replace("A-E", "A-" + chr(64 + count)) if count > 5 else text
+
+
 def option_lines(choices: Sequence[Any] | None) -> list[str]:
     """``Options:`` followed by ``  A. <choice>`` lines; empty without choices."""
     if not choices:
@@ -68,7 +76,7 @@ def user_root(
     lines = [ROOT_INSTRUCTION, *option_lines(choices), f"Task type: {task_type}"]
     format_line = TASK_FORMAT_LINES.get(task_type.lower())
     if format_line:
-        lines.append(format_line)
+        lines.append(_format_range(format_line, choices))
     lines.append(f"Question:\n{question.strip()}")
     return "\n".join(lines).strip()
 
@@ -83,13 +91,15 @@ def vanilla_user_text(
     lines = option_lines(choices)
     format_line = TASK_FORMAT_LINES.get(task_type.strip().lower())
     if format_line:
-        lines.append(format_line)
+        lines.append(_format_range(format_line, choices))
     lines.append(f"Question:\n{question.strip()}")
     return "\n".join(lines)
 
 
-def reasoning_cue(task_type: str) -> str:
-    return TASK_REASONING_CUES.get(task_type.strip(), DEFAULT_REASONING_CUE)
+def reasoning_cue(task_type: str, choices: Sequence[Any] | None = None) -> str:
+    return _format_range(
+        TASK_REASONING_CUES.get(task_type.strip(), DEFAULT_REASONING_CUE), choices
+    )
 
 
 def with_suffix(text: str, suffix: str) -> str:
@@ -103,7 +113,7 @@ def cued_user_root(
 ) -> str:
     """User root followed by the task's reasoning cue."""
     return with_suffix(
-        user_root(question, task_type, choices), reasoning_cue(task_type)
+        user_root(question, task_type, choices), reasoning_cue(task_type, choices)
     )
 
 
@@ -118,6 +128,7 @@ def chat_prompt_ids(tokenizer: Any, user_text: str) -> list[int]:
         [{"role": "user", "content": user_text}],
         tokenize=False,
         add_generation_prompt=True,
+        **getattr(tokenizer, "lotr_chat_options", {}),
     )
     return [
         int(token)

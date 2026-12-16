@@ -14,4 +14,15 @@ models:
     dtype: bfloat16
     load_in_4bit: true
     probe_scale: 0.5
-
+  qwen32:
+    checkpoint: Qwen/Qwen3-32B
+    dtype: bfloat16
+    load_in_4bit: false
+    probe_scale: 0.5
+    chat_options: {enable_thinking: false}
+  llama70:
+    checkpoint: meta-llama/Llama-3.1-70B-Instruct
+    dtype: bfloat16
+    load_in_4bit: false
+    probe_scale: 0.5
+    chat_options: {enable_thinking: false}

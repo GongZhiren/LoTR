@@ -53,3 +53,24 @@ def test_frozen_panel_and_backbone_contract():
     assert models["qwen_2_5_14b"]["probe_scale"] == 0.25
     assert models["mixtral_8x7b"]["probe_scale"] == 0.5
     assert models["mixtral_8x7b"]["load_in_4bit"] is True
+
+
+def test_bundled_controller_settings():
+    import json
+
+    models = load("models.yaml")["models"]
+    method = load("method.yaml")["method"]
+    manifests = ("paper-v1", "scale")
+    found = set()
+    for collection in manifests:
+        for path in (ROOT / "artifacts" / collection).glob("*/metadata.json"):
+            key = path.parent.name
+            metadata = json.loads(path.read_text(encoding="utf-8"))
+            assert key == metadata["model_key"]
+            assert metadata["checkpoint"] == models[key]["checkpoint"]
+            assert metadata["probe_scale"] == models[key]["probe_scale"]
+            assert metadata["foundation_layers"] == method["foundation_layers"]
+            assert metadata["num_states"] == (5 if key == "llama70" else 6)
+            assert key not in found
+            found.add(key)
+    assert found == set(models)

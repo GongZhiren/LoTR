@@ -4,282 +4,109 @@
 
 ### Logic-of-Thought Routing for Plug-and-Play Reasoning of LLMs
 
-**Reasoning paradigms decide *how* a model reasons from the outside. LoTR decides
-*which internal pathway* carries each reasoning step, by reading the model's
-current logic state and softly routing its attention heads — with frozen weights.**
+Zhiren Gong · Ming Xiao · Chau Yuen · Wei Yang Bryan Lim
 
-<p align="center">
-  <a href="https://gongzhiren.github.io/personal-website/"><strong>Zhiren Gong</strong></a>, Ming Xiao, Chau Yuen, Wei Yang Bryan Lim
-</p>
-
-<table>
-  <tr>
-    <td align="center">
-      <a href="#citation"><strong>📄 Citation</strong></a><br>
-      <sub>Software citation and paper status</sub>
-    </td>
-    <td align="center">
-      <a href="https://gongzhiren.github.io/LoTR-website/"><strong>🌐 Explore the project</strong></a><br>
-      <sub>Visual story and interactive results</sub>
-    </td>
-    <td align="center">
-      <a href="https://gongzhiren.github.io/LoTR-website/tutorial.html"><strong>▶ Watch the tutorial</strong></a><br>
-      <sub>A three-minute guided walkthrough</sub>
-    </td>
-    <td align="center">
-      <a href="#released-artifacts"><strong>📦 Use the artifacts</strong></a><br>
-      <sub>Route without recompiling</sub>
-    </td>
-  </tr>
-</table>
-
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org)
-[![Artifacts](https://img.shields.io/badge/paper_artifacts-3_backbones-brightgreen.svg)](#released-artifacts)
-[![CI](https://github.com/GongZhiren/LoTR/actions/workflows/ci.yml/badge.svg)](https://github.com/GongZhiren/LoTR/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-
-[Why LoTR?](#why-lotr) · [Results](#headline-results) · [Quick start](#quick-start) · [Artifacts](#released-artifacts) · [Compile your own](#compile-an-artifact-end-to-end) · [Reproducibility](REPRODUCIBILITY.md) · [Citation](#citation)
+[Project](https://gongzhiren.github.io/LoTR-website/) · [Video tutorial](https://gongzhiren.github.io/LoTR-website/tutorial.html) · [Results](results/) · [Controllers](#bundled-controllers) · [Reproduction guide](REPRODUCIBILITY.md) · [Citation](#citation)
 
 </div>
 
-<p align="center">
-  <img src="assets/fig_overview.png" alt="LoTR overview: offline logic-state compilation and online plug-in head routing under an unchanged external reasoning paradigm" width="100%">
-</p>
+**LoTR adapts attention heads as a reasoning trace unfolds.** At a sentence boundary, small probes read the frozen model's activations. Their scores mix learned head-scaling templates for the next step. The same controller works across prompts, sampling strategies and search procedures on its backbone.
 
-<p align="center"><em>Offline, LoTR compiles a basis of recurring logic states and one head-gate template per state. Online, a lightweight probe reads the current state mixture at every sentence boundary and re-blends the templates into soft gates over attention heads, while the external paradigm stays untouched.</em></p>
-
-## News
-
-- **October 2026 — public release.** Reference implementation of the full
-  pipeline, the eight outer reasoning paradigms, benchmark-native scorers, and
-  the three compiled artifacts used in the paper.
-
-## Why LoTR?
-
-Chain-of-thought, plan-and-solve, self-refine, sampling, and tree search all
-prescribe an *external* reasoning strategy. Whatever the strategy, the model
-executes it through one fixed internal computation pathway, never checking
-whether that pathway suits the logic the current step requires. LoTR adds the
-missing internal control:
-
-- **logic states** — a small basis (K = 6) of recurring internal execution
-  regimes, clustered from sentence-level hidden readouts pooled across
-  paradigms, so the basis is shared rather than strategy-specific;
-- **pathway templates** — one attention-head gate template per state, fitted by
-  gradient with the backbone frozen;
-- **plug-in routing** — at every sentence boundary, layer-wise probes infer a
-  *non-exclusive* state mixture and blend the cached templates into soft gates
-  for the next sentence. Prompts, sampling, and search are unchanged.
-
-One artifact per backbone (a few MiB) is reused for every dataset and every
-paradigm.
-
-## Headline results
-
-<table>
-  <tr>
-    <td align="center"><strong>3 backbones</strong><br><sub>Llama-3.1-8B, Qwen2.5-14B, Mixtral-8×7B</sub></td>
-    <td align="center"><strong>10 benchmarks</strong><br><sub>QA, science, code, logic, commonsense</sub></td>
-    <td align="center"><strong>8 paradigms</strong><br><sub>from Vanilla to Mini-MCTS</sub></td>
-    <td align="center"><strong>+3.60%</strong><br><sub>average matched gain across backbones</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><strong>+5.37%</strong><br><sub>Llama 8 × 8 macro (49.5 → 52.2)</sub></td>
-    <td align="center"><strong>51 / 64</strong><br><sub>Llama cells improved or tied</sub></td>
-    <td align="center"><strong>+0.15%</strong><br><sub>change in completion tokens</sub></td>
-    <td align="center"><strong>3 / 3</strong><br><sub>backbones above the mean of 4 plug-in baselines</sub></td>
-  </tr>
-</table>
-
-<p align="center">
-  <img src="assets/fig_results.png" alt="Llama-3.1-8B macro accuracy across eight paradigms (Identity vs LoTR), and the state-basis ablation (Identity, single-state K=1, LoTR K=6)" width="92%">
-</p>
-
-<p align="center"><em>Left: Llama-3.1-8B macro accuracy per paradigm, LoTR (solid) vs. the matched Identity arm (dashed). Right: collapsing the basis to a single state removes the gain, so the improvement comes from logic-indexed routing.</em></p>
+<p align="center"><img src="assets/fig_overview.png" width="96%" alt="LoTR learns state probes and attention-head templates offline, then combines the templates at reasoning boundaries during generation."></p>
 
 ## Quick start
 
-### Install
+Use Python 3.10 or newer. The first example uses a real controller and synthetic layer readouts on CPU. It requires no model download.
 
 ```bash
 git clone https://github.com/GongZhiren/LoTR.git
 cd LoTR
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e .
-python -m pip install -e '.[quantization]'   # only for 4-bit Mixtral
+python -m pip install -e '.[data]'
+python scripts/quickstart.py
 ```
 
-Llama-3.1 and Mixtral checkpoints are gated on Hugging Face: accept their
-licenses and run `hf auth login` first.
+The example returns six state weights per layer and a 32 × 32 matrix of head gates. To train a miniature controller and evaluate it on CPU, run `python scripts/smoke_train.py`.
 
-### Verify the release (CPU, seconds)
+### Try a paired evaluation
+
+With access to the [Llama 3.1 8B Instruct](https://huggingface.co/meta-llama/Meta-Llama-3.1-8B-Instruct) weights and a CUDA GPU, compare one chain-of-thought answer with and without routing. The runner loads the bundled controller automatically. Use `--checkpoint` to select a local copy of the backbone.
 
 ```bash
-python scripts/verify_artifacts.py
-pytest
+python scripts/prepare_data.py --dataset scienceqa_text --panel llama \
+  --output data/llama/scienceqa_text.jsonl
+python scripts/run_paradigm.py --model-key llama_3_1_8b --dataset scienceqa_text \
+  --data data/llama/scienceqa_text.jsonl --paradigm chain_of_thought --limit 1 \
+  --identity --output runs/example/identity.jsonl
+python scripts/run_paradigm.py --model-key llama_3_1_8b --dataset scienceqa_text \
+  --data data/llama/scienceqa_text.jsonl --paradigm chain_of_thought --limit 1 \
+  --output runs/example/lotr.jsonl
+python scripts/score_predictions.py runs/example/{identity,lotr}.jsonl
 ```
 
-```text
-ok   llama_3_1_8b   K=6 layers=32 heads=32 probe_scale=0.5
-ok   qwen_2_5_14b   K=6 layers=48 heads=40 probe_scale=0.25
-ok   mixtral_8x7b   K=6 layers=32 heads=32 probe_scale=0.5
-all artifacts verified
-```
+## Selected results
 
-### Route a reasoning paradigm with a released artifact
+Run `python scripts/summarize_results.py` to compute the means below from the bundled CSVs. The [reproduction guide](REPRODUCIBILITY.md) covers generation and scoring.
 
-Prepare a benchmark JSONL with one problem per line,
-`{"id": ..., "question": ..., "choices": [...], "answer": ...}` (`choices` only
-for multiple-choice tasks; HumanEval rows also carry `tests` and
-`entry_point`). Benchmark keys, task types, and metrics are listed in
-[`configs/paper_panels.yaml`](configs/paper_panels.yaml). Then run the same
-paradigm twice — once with identity gates and once with LoTR:
+On [Llama 3.1 8B](results/llama/main.csv), a single 2.76 MiB controller raises the mean score from **51.31 to 53.93** across eight tasks and eight procedures. This is a **5.11% relative gain** with **0.12% fewer completion tokens** at the same call budget.
 
-```bash
-# Identity arm: identical prompts, decoding, parser, and scorer; every gate fixed to 1
-python scripts/run_paradigm.py --model-key llama_3_1_8b --dataset boolq \
-  --paradigm chain_of_thought --data data/boolq.jsonl --identity \
-  --output results/boolq_cot_identity.jsonl
+### Self-Consistency across backbones
 
-# LoTR arm: the released artifact is selected from --model-key
-python scripts/run_paradigm.py --model-key llama_3_1_8b --dataset boolq \
-  --paradigm chain_of_thought --data data/boolq.jsonl \
-  --output results/boolq_cot_lotr.jsonl
-```
+Each model draws three candidates per question on the [same 800 questions](REPRODUCIBILITY.md#shared-questions-across-backbones). Scores give equal weight to QASC, ScienceQA-text, BoolQ and DROP. Changes use unrounded scores.
 
-Each output row records the prediction, its benchmark-native score, completion
-tokens, and the number of routing updates; `scripts/score_predictions.py`
-aggregates rows into per-dataset scores and the equal-weight macro. Paradigm keys are `vanilla`,
-`chain_of_thought`, `plan_and_solve`, `self_refine`, `self_consistency`,
-`best_of_n`, `constrained_beam`, and `mini_mcts`; their decoding and search
-budgets live in [`configs/paradigms.yaml`](configs/paradigms.yaml).
+| Backbone | Identity | LoTR | Change (pp) |
+|---|---:|---:|---:|
+| [Qwen2.5 14B](results/qwen/shared.csv) | 72.21 | **72.50** | +0.28 |
+| [Mixtral 8×7B](results/mixtral/shared.csv) | 47.89 | **49.28** | +1.39 |
+| [Qwen3 32B](results/qwen32/shared.csv) | 76.39 | **77.82** | +1.43 |
+| [Llama 3.1 70B](results/llama70/shared.csv) | 78.17 | **79.95** | +1.77 |
 
-### Use LoTR inside your own code
+See [all results](results/) for task scores, the expanded 1,000-question comparison and the effect of switching procedures on Mixtral.
+
+### What changes with multiple states?
+
+On Llama 3.1 8B, the six-state controller improves the three-task mean by **2.96 percentage points** over Identity and **2.84 points** over a separately fitted one-state controller. Each task averages Vanilla, chain-of-thought, Self-Consistency and Best-of-N.
+
+| Controller | BoolQ | DROP F1 | ScienceQA-text | Mean |
+|---|---:|---:|---:|---:|
+| Identity | 75.0 | 11.7 | 74.1 | 53.6 |
+| One state | 72.9 | **16.3** | 72.0 | 53.7 |
+| LoTR, six states | **79.4** | 13.9 | **76.4** | **56.6** |
+
+[Per-task and procedure scores](results/llama/state_count.csv) · [Reproduce the comparison](REPRODUCIBILITY.md#state-count-comparison)
+
+## Bundled controllers
+
+| Backbone | Model key | Precision | Probe scale | Files |
+|---|---|---|---:|---|
+| Llama 3.1 8B Instruct | `llama_3_1_8b` | BF16 | 0.50 | [K = 6](artifacts/paper-v1/llama_3_1_8b/) · [K = 1](artifacts/llama-k1/) |
+| Qwen2.5 14B Instruct | `qwen_2_5_14b` | BF16 | 0.25 | [K = 6](artifacts/paper-v1/qwen_2_5_14b/) |
+| Mixtral 8×7B Instruct v0.1 | `mixtral_8x7b` | 4-bit FP4, BF16 compute | 0.50 | [K = 6](artifacts/paper-v1/mixtral_8x7b/) |
+| Qwen3 32B | `qwen32` | BF16 | 0.50 | [K = 6](artifacts/scale/qwen32/) |
+| Llama 3.1 70B Instruct | `llama70` | BF16 | 0.50 | [K = 5](artifacts/scale/llama70/) |
+
+The controller files ship with the repository. Obtain each backbone separately under its own terms. Mixtral also needs `python -m pip install -e '.[quantization]'`.
 
 ```python
-from lotr.artifact import load_artifact
-from lotr.generation import Generator
-from lotr.model import load_model
-from lotr.prompts import chat_prompt_ids
+from lotr import load_artifact
 
-bundle = load_model("meta-llama/Meta-Llama-3.1-8B-Instruct", device="cuda:0")
-artifact = load_artifact("artifacts/paper-v1/llama_3_1_8b")
-lotr = Generator(bundle, artifact, probe_scale=0.5)   # Generator(bundle) = Identity arm
-
-prompt_ids = chat_prompt_ids(bundle.tokenizer, "Is 391 a prime number? Think step by step.")
-out = lotr.generate(prompt_ids, max_new_tokens=256, temperature=0.0)
-print(bundle.tokenizer.decode(out.completion_ids), out.routing_updates)
+controller = load_artifact("artifacts/paper-v1/qwen_2_5_14b")
+print(controller.templates.shape)  # [6 states, 48 layers, 40 heads]
 ```
 
-Any paradigm in `lotr.paradigms` accepts such a generator, so LoTR plugs into
-an outer strategy without touching its prompts or search.
-
-## Released artifacts
-
-```text
-artifacts/paper-v1/
-├── manifest.json                 byte size and SHA256 of every file
-└── <model-key>/
-    ├── metadata.json             shapes, foundation layers, probe scale, fitting constants
-    ├── centroids.npy             [K, 3] logic-state centroids in PCA-3 space
-    ├── probes.pt                 one [K, D] sigmoid probe per routed layer (layers 3 .. L-1)
-    └── templates.pt              [K, L, H] head-gate templates in [0, 1]
-```
-
-| Model key | Checkpoint | Precision | Probe scale β | Templates |
-|---|---|---|---:|---|
-| `llama_3_1_8b` | `meta-llama/Meta-Llama-3.1-8B-Instruct` | bf16 | 0.50 | 6 × 32 × 32 |
-| `qwen_2_5_14b` | `Qwen/Qwen2.5-14B-Instruct` | bf16 | 0.25 | 6 × 48 × 40 |
-| `mixtral_8x7b` | `mistralai/Mixtral-8x7B-Instruct-v0.1` | 4-bit, bf16 compute | 0.50 | 6 × 32 × 32 |
-
-These are the exact artifacts behind the paper's results. They contain only
-learned parameters — no prompts, trajectories, or benchmark data.
-
-## Compile an artifact end to end
-
-<details>
-<summary><strong>1. Collect compilation trajectories</strong></summary>
-
-Run the eight paradigms on a compilation split that is disjoint from every
-evaluation set (the paper pools GSM8K, MMLU, FOLIO, and HotpotQA, 200 problems
-per dataset and paradigm). `run_paradigm.py` stores the token-level reasoning
-trace (`segments`) and correctness of every run, which is all compilation needs:
-
-```bash
-for p in vanilla chain_of_thought plan_and_solve self_refine \
-         self_consistency best_of_n constrained_beam mini_mcts; do
-  python scripts/run_paradigm.py --model-key llama_3_1_8b --dataset gsm8k \
-    --paradigm $p --data data/compile/gsm8k.jsonl --identity \
-    --output work/llama/compile_gsm8k_$p.jsonl
-done
-cat work/llama/compile_*.jsonl > work/llama/trajectories.jsonl
-```
-
-</details>
-
-<details>
-<summary><strong>2. Extract sentence readouts</strong></summary>
-
-```bash
-python scripts/extract_readouts.py --model-key llama_3_1_8b \
-  --trajectories work/llama/trajectories.jsonl --output-prefix work/llama/bank
-```
-
-Sentences close at the delimiter tokens of `"\n"`, `"."`, and `".\n"`; each
-sentence readout is the mean hidden state of every layer over its span.
-
-</details>
-
-<details>
-<summary><strong>3. Compile the state basis, probes, and templates</strong></summary>
-
-```bash
-python scripts/compile_artifact.py --model-key llama_3_1_8b \
-  --readouts work/llama/bank --output artifacts/my-llama
-```
-
-The compiler standardizes final-layer readouts of correct trajectories,
-projects them to PCA-3, clusters K = 6 states, fits one probe per routed layer
-on soft targets, and gradient-fits one head-gate template per state on
-balanced correct/incorrect sentence pools. All constants are in
-[`configs/method.yaml`](configs/method.yaml).
-
-</details>
-
-## How routing is applied
-
-- **Where:** concatenated head outputs are scaled immediately before each
-  attention output projection (`o_proj`); layers 0–2 always keep identity gates.
-- **When:** only at sentence boundaries (≥ 6 tokens since the last boundary,
-  cooldown 2, at most 8 updates per generation call).
-- **How:** independent sigmoid state activations σ(β · probe logits) mix the
-  templates, followed by an elementwise clip to [0, 1].
-- **Causality:** a route inferred at a boundary applies only from that position
-  on; earlier positions keep the gates they were generated with, so generation
-  runs without a key–value cache.
-
-## Repository layout
-
-```text
-src/lotr/             gating hooks, routing, generation, compilation, paradigms, scoring
-scripts/              paradigm runner, readout extraction, artifact compilation, verification
-configs/              method constants, backbones, paradigm budgets, paper panels
-artifacts/paper-v1/   the three compiled artifacts used in the paper
-tests/                CPU tests of the method contract and released artifacts
-```
-
-The release covers LoTR and the paper's core evaluation. It intentionally
-excludes model weights, benchmark data, generated trajectories and caches, the
-standalone intervention baselines, plotting scripts, and auxiliary diagnostics.
+The [four-task comparison](REPRODUCIBILITY.md#larger-backbones) uses three-candidate Self-Consistency on 32B and 70B models. The [assignment experiments](REPRODUCIBILITY.md#state-and-head-assignment) hold gate values fixed at each prefix. On Llama 8B, the [learned head layout](results/llama/layout.csv) scores 3.01 points above a random permutation on average across three procedures. The [guide](REPRODUCIBILITY.md) also covers benchmark preparation, all eight procedures and training a controller on your own trajectories.
 
 ## Citation
 
-The paper and its BibTeX entry will be linked here once publicly available.
-Until then, please cite this repository via [`CITATION.cff`](CITATION.cff).
+Use the [software citation](CITATION.cff) or the BibTeX entry below.
 
-## License
+```bibtex
+@misc{gong_lotr,
+  title  = {{LoTR}: Logic-of-Thought Routing for Plug-and-Play Reasoning of {LLMs}},
+  author = {Gong, Zhiren and Xiao, Ming and Yuen, Chau and Lim, Wei Yang Bryan},
+  url    = {https://github.com/GongZhiren/LoTR}
+}
+```
 
-Released under the [MIT License](LICENSE). Model checkpoints and datasets
-retain their original licenses and terms of use.
+[MIT license](LICENSE) · [Model and dataset sources](docs/SOURCES.md)

@@ -31,6 +31,13 @@ class LoTRArtifact:
         layers = int(self.metadata["num_layers"])
         heads = int(self.metadata["num_heads"])
         hidden = int(self.metadata["hidden_size"])
+        if (
+            min(k, layers, heads, hidden) <= 0
+            or not 0 <= int(self.metadata["foundation_layers"]) < layers
+        ):
+            raise ValueError("invalid controller dimensions")
+        if not np.isfinite(self.centroids).all():
+            raise ValueError("invalid centroids")
         if tuple(self.templates.shape) != (k, layers, heads):
             raise ValueError("templates must have shape [K, L, H]")
         if tuple(self.centroids.shape) != (k, int(self.metadata["cluster_dim"])):
@@ -40,6 +47,11 @@ class LoTRArtifact:
                 raise ValueError(f"missing probe for routed layer {layer}")
             if tuple(self.probe_state[f"layers.{layer}.weight"].shape) != (k, hidden):
                 raise ValueError(f"probe shape mismatch at layer {layer}")
+            bias = self.probe_state.get(f"layers.{layer}.bias")
+            if bias is None or tuple(bias.shape) != (k,):
+                raise ValueError(f"invalid probe bias at layer {layer}")
+        if any(not torch.isfinite(t).all() for t in self.probe_state.values()):
+            raise ValueError("non-finite probe parameters")
         if not torch.allclose(
             self.templates[:, : int(self.metadata["foundation_layers"])],
             torch.ones_like(
@@ -71,10 +83,7 @@ def save_artifact(path: str | Path, artifact: LoTRArtifact) -> None:
 
 
 def _safe_torch_load(path: Path):
-    try:
-        return torch.load(path, map_location="cpu", weights_only=True)
-    except TypeError:  # PyTorch versions before weights_only
-        return torch.load(path, map_location="cpu")
+    return torch.load(path, map_location="cpu", weights_only=True)
 
 
 def load_artifact(path: str | Path) -> LoTRArtifact:

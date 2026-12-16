@@ -164,3 +164,37 @@ def test_dataset_macro_is_equal_weight():
 def test_unknown_task_type_is_rejected():
     with pytest.raises(ValueError):
         score_prediction("x", task_type="relation_extraction", gold="x")
+
+
+@pytest.mark.parametrize("count", [2, 3, 4, 5, 8])
+def test_choice_final_commitment(count):
+    for i in range(count):
+        letter = chr(ord("A") + i)
+        for raw in [
+            letter,
+            f"Answer: B\n**({letter})**",
+            f"Final answer format: output one option letter.\n\n{letter}",
+            f"{letter}. option text",
+            f"The correct answer is:\n\n**{letter}. option text**",
+            f"Option B seems plausible. The final answer is {letter}.",
+        ]:
+            score = score_prediction(
+                raw, task_type="multiple_choice", gold=letter, choice_count=count
+            )
+            assert score.correct and score.parsed == letter
+    invalid = chr(ord("A") + count)
+    score = score_prediction(
+        f"Answer: A\n{invalid}",
+        task_type="multiple_choice",
+        gold="A",
+        choice_count=count,
+    )
+    assert score.parsed == "" and not score.correct
+
+
+def test_terminal_grading_leaves_vote_unchanged():
+    raw = "Option B seems plausible.\nA"
+    assert vote_key(raw, "multiple_choice", "first_mention", choice_count=4) == "TXT::b"
+    assert score_prediction(
+        raw, task_type="multiple_choice", gold="A", choice_count=4
+    ).correct

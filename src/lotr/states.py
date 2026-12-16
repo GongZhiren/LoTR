@@ -110,5 +110,7 @@ def fit_state_basis(
         centroids=centroids,
         targets=targets,
         preprocessing=preprocessing,
-        silhouette=float(silhouette_score(projected, labels)),
+        silhouette=float(silhouette_score(projected, labels))
+        if num_states > 1
+        else 0.0,
     )

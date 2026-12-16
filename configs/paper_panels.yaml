@@ -66,6 +66,7 @@ qwen_transfer_panel:
 mixtral_transfer_panel:
   model: mixtral_8x7b
   paradigm: chain_of_thought
+  sampling_paradigm: self_consistency
   datasets:
     codah: accuracy
     drop: answer_f1
@@ -73,3 +74,23 @@ mixtral_transfer_panel:
     qasc: accuracy
   aggregate: equal_weight_dataset_macro
 
+scale_panel:
+  models: [qwen32, llama70]
+  paradigm: self_consistency
+  datasets:
+    qasc: accuracy
+    scienceqa_text: accuracy
+    boolq: accuracy
+    drop: answer_f1
+  aggregate: equal_weight_dataset_macro
+
+shared_panel:
+  models: [qwen, mixtral, qwen32, llama70]
+  paradigm: self_consistency
+  questions_per_task: 200
+  datasets:
+    qasc: accuracy
+    scienceqa_text: accuracy
+    boolq: accuracy
+    drop: answer_f1
+  aggregate: equal_weight_dataset_macro

@@ -13,7 +13,7 @@ venv/
 data/
 work/
 outputs/
-results/
+runs/
 *.npy
 !artifacts/**/*.npy
 
@@ -22,3 +22,11 @@ results/
 *.swp
 .idea/
 .vscode/
+
+# Local credentials and model caches
+.env
+.env.*
+.cache/
+*.pem
+*.key
+*.safetensors

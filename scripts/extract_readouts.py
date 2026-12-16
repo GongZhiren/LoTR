@@ -47,20 +47,34 @@ def main() -> None:
     parser.add_argument("--models-config", default="configs/models.yaml", type=Path)
     parser.add_argument("--output-prefix", required=True, type=Path)
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--checkpoint", help="local backbone directory")
     args = parser.parse_args()
 
     spec = yaml.safe_load(args.models_config.read_text(encoding="utf-8"))["models"][
         args.model_key
     ]
+    trajectories = read_trajectories(args.trajectories)
+    seen = set()
+    for row in trajectories:
+        key = (row["dataset"], row["paradigm"], str(row["id"]))
+        if (
+            key in seen
+            or row.get("model_key", args.model_key) != args.model_key
+            or row.get("arm", "identity") != "identity"
+        ):
+            raise ValueError(f"duplicate, routed or incompatible trajectory {key}")
+        if type(row["trajectory_correct"]) is not bool or not row["segments"]:
+            raise ValueError(f"invalid trajectory {key}")
+        seen.add(key)
+    if not seen:
+        raise ValueError("empty trajectory bank")
     bundle = load_model(
-        spec["checkpoint"],
+        args.checkpoint or spec["checkpoint"],
         dtype=spec["dtype"],
         device=args.device,
         load_in_4bit=bool(spec["load_in_4bit"]),
     )
     delimiters = delimiter_token_ids(bundle.tokenizer)
-    trajectories = read_trajectories(args.trajectories)
-
     total = sum(
         len(sentence_spans(segment["completion_ids"], delimiters))
         for record in trajectories
@@ -69,6 +83,17 @@ def main() -> None:
     num_layers = int(bundle.model.config.num_hidden_layers)
     hidden_size = int(bundle.model.config.hidden_size)
     args.output_prefix.parent.mkdir(parents=True, exist_ok=True)
+    args.output_prefix.with_suffix(".model.json").write_text(
+        json.dumps(
+            {
+                "model_key": args.model_key,
+                "checkpoint": spec["checkpoint"],
+                "layers": num_layers,
+                "hidden": hidden_size,
+            }
+        )
+        + "\n"
+    )
     readouts = np.lib.format.open_memmap(
         args.output_prefix.with_suffix(".layers.npy"),
         mode="w+",

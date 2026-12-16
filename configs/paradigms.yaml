@@ -29,10 +29,9 @@ paradigms:
     num_samples: 3
     max_new_tokens: 384             # per sample
     temperature: 0.7
-    # Parser keying the majority vote on categorical tasks. "tail_first" (last
-    # explicit answer marker) was active for DROP, QASC, ScienceQA-text, CODAH,
-    # HellaSwag and the Qwen/Mixtral panels; the paper's Llama runs on BoolQ,
-    # MMLU and FOLIO voted with "first_mention" (first standalone option letter).
+    # run_paradigm.vote_parser uses first_mention for BoolQ and ScienceQA-text
+    # on the four transfer models, and for BoolQ, MMLU and FOLIO on the primary
+    # Llama panel. QASC uses all eight labels. Final scoring is independent.
     vote_choice_parser: tail_first
 
   best_of_n:

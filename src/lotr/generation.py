@@ -23,6 +23,7 @@ import numpy as np
 import torch
 
 from .artifact import LoTRArtifact
+from .assignment import assign_gates
 from .model import ModelBundle
 from .routing import route_from_readouts
 from .segmentation import delimiter_token_ids
@@ -124,7 +125,13 @@ class Generator:
         *,
         probe_scale: float = 1.0,
         schedule: RoutingSchedule | None = None,
+        assignment: str | None = None,
     ) -> None:
+        if assignment is not None and (
+            artifact is None or assignment not in ("matched", "mismatch", "shuffle")
+        ):
+            raise ValueError("choose a valid assignment with a controller")
+        self.assignment = assignment
         self.bundle = bundle
         self.artifact = artifact
         self.probe_scale = float(probe_scale)
@@ -258,6 +265,14 @@ class Generator:
             foundation_layers=int(self.artifact.metadata["foundation_layers"]),
             probe_scale=self.probe_scale,
         )
+        if self.assignment is not None:
+            gates = assign_gates(
+                activations,
+                self.artifact.templates,
+                mode=self.assignment,
+                foundation_layers=int(self.artifact.metadata["foundation_layers"]),
+                dtype=hidden_states[-1].dtype,
+            )
         return gates.to(self.bundle.device, torch.float32), activations
 
 

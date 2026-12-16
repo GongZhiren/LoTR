@@ -444,10 +444,81 @@ def _binary_terminal_label(text: str) -> str:
     return _last_mention(mentions)
 
 
-def extract_answer(text: str, task_type: str) -> str:
+def _extended_choice(text: str, count: int) -> str:
+    """Parse a single option for larger choice sets. Never infer from the gold."""
+    if not 6 <= count <= 26:
+        raise ValueError("invalid extended choice count")
+    label = r"([A-Za-z])(?!\w)"
+    left = r"[\s:*_\x60\[\(\{]*"
+    right = r"[\s.*_\x60\]\)\}!]*"
+    lines = text.strip().splitlines()
+    last = re.fullmatch(left + label + right, lines[-1]) if lines else None
+    if last:
+        result = last.group(1)
+    else:
+        cues = (
+            r"\b(?:final\s+answer|answer)\b(?:\s+is\b)?",
+            r"\b(?:option|choice)\b(?:\s+is\b)?",
+            r"\\boxed",
+        )
+        result = ""
+        for cue in cues:
+            found = re.findall(
+                cue + left + r"(?:option\b" + left + ")?" + label, text, re.I
+            )
+            if found:
+                result = found[-1]
+                break
+    return result.upper() if result and "A" <= result.upper() <= chr(64 + count) else ""
+
+
+def _final_letter(text: str, count: int) -> str | None:
+    """Return an explicit label. None retains the original parser, '' is invalid."""
+    if not 2 <= count <= 26:
+        raise ValueError("expected two to 26 choices")
+
+    def valid(letter):
+        return letter.upper() if "A" <= letter.upper() <= chr(64 + count) else ""
+
+    lines = [x.strip() for x in text.splitlines() if x.strip()]
+    if not lines:
+        return None
+    last = re.sub(r"[*_`$]", "", lines[-1]).strip()
+    last = last.replace(r"\boxed", "")
+    single = re.fullmatch(r"[({\[]?\s*([A-Za-z])\s*[)}\]]?[.!:]?", last)
+    if single:
+        return valid(single[1])
+    # A direct response, or a labelled response immediately after an explicit answer cue.
+    label = re.fullmatch(r"[(\[]?([A-Z])(?:[)\]]\.?|[.:])\s+\S.*", last)
+    if label and (
+        len(lines) == 1
+        or re.search(r"(?i)\b(?:answer|choice)(?:\s+is)?\s*[:=]?[*_`]*$", lines[-2])
+    ):
+        return valid(label[1])
+    # Explicit answer commitments take precedence over earlier option mentions.
+    explicit = list(
+        re.finditer(
+            r"(?i:\b(?:final\s+answer|(?:correct\s+)?answer|final\s+choice)\b(?:\s+is\b|\s*[:=：]))"
+            r"[\s*_`$:=：]*(?i:option\s+)?(?:\\boxed\s*)?[({\[]?\s*([A-Z])(?!\w|\s*[-–—/])"
+            r"(?!\s+(?i:and|or)\s+[A-Z]\b)",
+            text,
+        )
+    )
+    if explicit:
+        return valid(explicit[-1][1])
+    return None
+
+
+def extract_answer(text: str, task_type: str, *, choice_count: int = 0) -> str:
     """Final-scorer answer extraction from a raw completion (tail-first)."""
     _check_task_type(task_type)
     text = str(text or "").strip()
+    if task_type == "multiple_choice" and choice_count:
+        explicit = _final_letter(text, choice_count)
+        if explicit is not None:
+            return explicit
+        if choice_count > 5:
+            return _extended_choice(text, choice_count)
     candidate = ""
     for pattern in (
         r"(?is)(?:the\s+)?final\s+answer\s*(?:is|:)?\s*[:：]?\s*([^\n]+)",
@@ -512,6 +583,7 @@ def score_prediction(
     *,
     task_type: str,
     gold: str,
+    choice_count: int = 0,
     tests: str | Sequence[str] | None = None,
     entry_point: str | None = None,
 ) -> Score:
@@ -525,7 +597,7 @@ def score_prediction(
         code = code_block(str(prediction or ""))
         passed = passes_tests(code, tests, entry_point=entry_point)
         return Score(float(passed), passed, code)
-    parsed = extract_answer(prediction, task_type)
+    parsed = extract_answer(prediction, task_type, choice_count=choice_count)
     if task_type == "math_competition":
         correct = math_equivalent(parsed, remove_boxed(last_boxed_only_string(gold)))
         return Score(float(correct), correct, parsed)
@@ -737,7 +809,10 @@ def _tail_fragment(
         match = match or re.search(r"(?is)labels?\s*:\s*(.+)$", question)
         if match:
             tail = re.sub(
-                r"\s+or\s+", ", ", match.group(1).strip().rstrip("."), flags=re.IGNORECASE
+                r"\s+or\s+",
+                ", ",
+                match.group(1).strip().rstrip("."),
+                flags=re.IGNORECASE,
             )
             labels = [part.strip() for part in tail.split(",") if part.strip()]
     if labels:
@@ -779,6 +854,8 @@ def generation_answer(
     _check_task_type(task_type)
     text = str(text or "")
     choose = _CHOICE_PARSERS[choice_parser]
+    if task_type == "multiple_choice" and choices and len(choices) > 5:
+        return _extended_choice(text, len(choices))
     if task_type == "multihop_qa":
         return _strip_boxed_tail(_tail_fragment(text, choices, question))
     if task_type == "logical_label":
@@ -826,9 +903,16 @@ def generation_correct(
 
 
 def vote_key(
-    text: str, task_type: str, choice_parser: ChoiceParser = "tail_first"
+    text: str,
+    task_type: str,
+    choice_parser: ChoiceParser = "tail_first",
+    *,
+    choice_count: int = 0,
 ) -> str:
     """Self-Consistency vote key: last number of the parsed answer, else its text."""
+    if task_type == "multiple_choice" and choice_count > 5:
+        label = _extended_choice(text, choice_count)
+        return "TXT::" + normalize_text(label or text)
     parsed = generation_answer(text, task_type, choice_parser=choice_parser)
     numbers = re.findall(_NUMBER, parsed)
     if numbers:

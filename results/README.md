@@ -1,0 +1,19 @@
+# Results
+
+From the repository root, run `python scripts/summarize_results.py` to aggregate the main results with Python’s standard library.
+
+Each CSV gives one row per dataset and procedure. Scores use a 0–100 scale. DROP and NarrativeQA use answer F1, HumanEval uses the proportion of programs that pass the tests, and the remaining tasks use accuracy. Identity runs the same procedure without changing head scales.
+
+| Panel | Scores | How to run |
+|---|---|---|
+| Shared Self-Consistency | [Qwen2.5 14B](qwen/shared.csv) · [Mixtral 8×7B](mixtral/shared.csv) · [Qwen3 32B](qwen32/shared.csv) · [Llama 3.1 70B](llama70/shared.csv) | [Run shared](../REPRODUCIBILITY.md#shared-questions-across-backbones) |
+| Main | [Llama 8B](llama/main.csv) · [Qwen 14B](qwen/main.csv) · [Mixtral](mixtral/main.csv) | [Run main](../REPRODUCIBILITY.md#main-panels) |
+| Mixtral Self-Consistency | [Mixtral](mixtral/consistency.csv) | [Run Self-Consistency](../REPRODUCIBILITY.md#mixtral-across-procedures) |
+| State count | [Llama 8B](llama/state_count.csv) | [Run state count](../REPRODUCIBILITY.md#state-count-comparison) |
+| Head assignment | [Llama 8B](llama/matching.csv) | [Run head assignment](../REPRODUCIBILITY.md#state-and-head-assignment) |
+| Head layout | [Llama 8B](llama/layout.csv) | [Run head layout](../REPRODUCIBILITY.md#state-and-head-assignment) |
+| Larger backbones | [Qwen3 32B](qwen32/scale.csv) · [Llama 70B](llama70/scale.csv) | [Run larger backbones](../REPRODUCIBILITY.md#larger-backbones) |
+
+Average the rows of a single file with equal weight. Differences in percentage points subtract the unrounded means. Relative improvement divides this difference by the Identity mean. The completion-token columns average the tokens generated across all calls per question, including candidates and intermediate drafts.
+
+The state-count panel compares one and six states. The assignment panel compares learned, mismatched and shuffled head assignments at fixed gate values for each prefix. The head layout panel compares the learned and shuffled layouts across three procedures. Its Self-Refine rows overlap the assignment panel. The larger-backbone, assignment and layout panels use the same 1,000 questions. Keep these panels separate from the main results.

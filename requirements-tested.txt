@@ -4,3 +4,4 @@ scikit-learn==1.7.2
 torch==2.8.0
 transformers==4.57.1
 pytest==9.0.3
+accelerate==1.11.0

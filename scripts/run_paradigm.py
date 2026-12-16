@@ -13,8 +13,7 @@ Examples::
         --paradigm chain_of_thought --model-key llama_3_1_8b \\
         --output runs/qasc_cot_lotr.jsonl
 
-    # Identity arm (every head gate fixed to one)
-    python scripts/run_paradigm.py ... --identity --output runs/qasc_cot_identity.jsonl
+    # Add --identity and select another output file for the matched control.
 
 Each output line holds the prediction, its benchmark-native score, token
 counts, routing telemetry, and the trajectory ``segments`` and
@@ -49,7 +48,7 @@ def load_yaml(path: Path) -> dict[str, Any]:
 
 def row_id(dataset: str, row: dict[str, Any], line_index: int) -> str:
     """The row's ``id``, or a stable hash of dataset, line index and question."""
-    explicit = str(row.get("id") or "").strip()
+    explicit = str(row["id"] if row.get("id") is not None else "").strip()
     if explicit:
         return explicit
     question = str(row.get("question") or "")
@@ -58,21 +57,32 @@ def row_id(dataset: str, row: dict[str, Any], line_index: int) -> str:
 
 
 def read_rows(path: Path, dataset: str, task_type: str) -> list[tuple[Sample, dict]]:
-    """Samples paired with their raw rows; rows without a question are skipped."""
+    """Samples paired with their raw rows; validate IDs and labels before model loading."""
     rows = []
+    seen = set()
     with path.open(encoding="utf-8") as source:
         for index, line in enumerate(source):
             if not line.strip():
                 continue
             row = json.loads(line)
             question = str(row.get("question") or "").strip()
-            if not question:
-                continue
+            if not question or row.get("answer") is None:
+                raise ValueError(f"missing question or answer on line {index + 1}")
+            key = row_id(dataset, row, index)
+            if key in seen:
+                raise ValueError(f"duplicate ID {key}")
+            seen.add(key)
+            if dataset == "qasc" and (
+                not isinstance(row.get("choices"), list)
+                or len(row["choices"]) != 8
+                or row["answer"] not in tuple("ABCDEFGH")
+            ):
+                raise ValueError(f"expected eight choices and A-H label for {key}")
             choices = row.get("choices")
             sample = Sample(
-                id=row_id(dataset, row, index),
+                id=key,
                 question=question,
-                answer=str(row.get("answer") or ""),
+                answer=str(row["answer"]),
                 task_type=str(row.get("task_type") or task_type),
                 choices=tuple(choices) if isinstance(choices, list) else None,
             )
@@ -90,12 +100,17 @@ def parse_args() -> argparse.Namespace:
     arm.add_argument(
         "--artifact",
         type=Path,
-        help="compiled LoTR artifact (default: artifacts/paper-v1/<model-key>)",
+        help="compiled LoTR artifact (default: bundled controller for --model-key)",
     )
     arm.add_argument(
         "--identity",
         action="store_true",
         help="Identity arm: all head gates fixed to 1",
+    )
+    arm.add_argument(
+        "--assignment",
+        choices=["matched", "mismatch", "shuffle"],
+        help="gate assignment with the bundled controller",
     )
     parser.add_argument("--output", required=True, type=Path, help="records JSONL")
     parser.add_argument("--task-type", help="override the registry task type")
@@ -105,7 +120,28 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--limit", type=int, help="evaluate only the first N samples")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--configs", default=Path("configs"), type=Path)
+    parser.add_argument(
+        "--allow-code-execution",
+        action="store_true",
+        help="execute HumanEval in an externally isolated environment only",
+    )
     return parser.parse_args()
+
+
+def vote_parser(model_key, dataset, assignment=None, default="tail_first"):
+    """Use the vote rule for the selected panel, independently of final scoring."""
+    if (
+        model_key == "llama_3_1_8b"
+        and assignment is None
+        and dataset in ("boolq", "mmlu", "folio")
+    ):
+        return "first_mention"
+    if model_key in ("qwen_2_5_14b", "mixtral_8x7b", "qwen32", "llama70") and dataset in (
+        "boolq",
+        "scienceqa_text",
+    ):
+        return "first_mention"
+    return default
 
 
 def main() -> None:
@@ -119,39 +155,70 @@ def main() -> None:
     task_type = args.task_type or benchmarks[args.dataset]["task_type"]
     samples = read_rows(args.data, args.dataset, task_type)[: args.limit]
 
+    if not samples or (args.limit is not None and args.limit < 1):
+        raise ValueError("select at least one example")
+    if (
+        any(s.task_type == "code_generation" for s, _ in samples)
+        and not args.allow_code_execution
+    ):
+        raise ValueError(
+            "HumanEval runs generated code. Use --allow-code-execution only inside an isolated environment."
+        )
+    if args.output.exists():
+        raise FileExistsError(args.output)
     bundle = load_model(
         args.checkpoint or spec["checkpoint"],
         dtype=spec["dtype"],
         device=args.device,
         load_in_4bit=bool(spec["load_in_4bit"]),
     )
+    if spec.get("chat_options"):
+        bundle.tokenizer.lotr_chat_options = spec["chat_options"]
     artifact = None
     if not args.identity:
+        collection = "scale" if args.model_key in ("qwen32", "llama70") else "paper-v1"
         artifact = load_artifact(
-            args.artifact or Path("artifacts/paper-v1") / args.model_key
+            args.artifact or Path("artifacts") / collection / args.model_key
         )
+        if artifact.metadata["model_key"] != args.model_key:
+            raise ValueError("controller and --model-key disagree")
+        if artifact.metadata.get("checkpoint") != spec["checkpoint"]:
+            raise ValueError("artifact and configured backbone disagree")
     generator = Generator(
         bundle,
         artifact,
-        probe_scale=float(spec["probe_scale"]),
+        probe_scale=float((artifact.metadata if artifact else spec)["probe_scale"]),
+        assignment=args.assignment,
         schedule=RoutingSchedule(
             minimum_sentence_tokens=int(runtime["minimum_sentence_tokens"]),
             boundary_cooldown_tokens=int(runtime["boundary_cooldown_tokens"]),
             max_routing_updates=int(runtime["max_routing_updates"]),
         ),
     )
+    if args.paradigm == "self_consistency":
+        paradigms["paradigms"][args.paradigm]["vote_choice_parser"] = vote_parser(
+            args.model_key,
+            args.dataset,
+            args.assignment,
+            paradigms["paradigms"][args.paradigm].get(
+                "vote_choice_parser", "tail_first"
+            ),
+        )
+    settings = paradigms["paradigms"][args.paradigm]
     paradigm = build_paradigm(
         args.paradigm,
         generator,
         bundle.tokenizer,
         paradigms["paradigms"][args.paradigm],
     )
-    arm = "identity" if args.identity else "lotr"
+    arm = args.assignment or ("identity" if args.identity else "lotr")
+    if artifact and artifact.metadata["num_states"] == 1:
+        arm = "k1"
     seed_base = int(paradigms["sampling_seed_base"])
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     total = 0.0
-    with args.output.open("w", encoding="utf-8") as sink:
+    with args.output.open("x", encoding="utf-8") as sink:
         for count, (sample, row) in enumerate(samples, start=1):
             seed = sample_seed(sample.id, seed_base)
             seed_everything(seed)
@@ -160,26 +227,31 @@ def main() -> None:
                 result.answer,
                 task_type=sample.task_type,
                 gold=sample.answer,
+                choice_count=len(sample.choices or ()),
                 tests=row.get("tests"),
                 entry_point=row.get("entry_point"),
             )
             total += score.value
             # Label used for LoTR compilation pools: the generation-time harness's
             # first-mention parser, as for the paper's compilation trajectories.
-            trajectory_correct = generation_correct(
-                generation_answer(
-                    result.answer,
+            trajectory_correct = (
+                score.correct
+                if sample.task_type == "code_generation"
+                else generation_correct(
+                    generation_answer(
+                        result.answer,
+                        sample.task_type,
+                        choices=sample.choices,
+                        question=sample.question,
+                        choice_parser="first_mention",
+                    ),
+                    sample.answer,
                     sample.task_type,
                     choices=sample.choices,
-                    question=sample.question,
+                    tests=row.get("tests"),
+                    entry_point=row.get("entry_point"),
                     choice_parser="first_mention",
-                ),
-                sample.answer,
-                sample.task_type,
-                choices=sample.choices,
-                tests=row.get("tests"),
-                entry_point=row.get("entry_point"),
-                choice_parser="first_mention",
+                )
             )
             record = {
                 "id": sample.id,
@@ -187,8 +259,28 @@ def main() -> None:
                 "paradigm": args.paradigm,
                 "arm": arm,
                 "model_key": args.model_key,
+                "controller_states": artifact.metadata["num_states"]
+                if artifact
+                else None,
+                "controller_scale": generator.probe_scale if artifact else None,
                 "task_type": sample.task_type,
                 "seed": seed,
+                "choice_count": len(sample.choices or ()),
+                "settings": settings,
+                "protocol": "extended-options"
+                if len(sample.choices or ()) > 5
+                else "standard",
+                "input_digest": hashlib.sha256(
+                    json.dumps(
+                        [
+                            sample.question,
+                            sample.choices,
+                            row.get("tests"),
+                            row.get("entry_point"),
+                        ],
+                        ensure_ascii=False,
+                    ).encode()
+                ).hexdigest(),
                 "prediction": result.answer,
                 "gold": sample.answer,
                 "parsed": score.parsed,

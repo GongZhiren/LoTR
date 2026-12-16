@@ -1,0 +1,13 @@
+dataset,paradigm,questions,metric,matched_pct,shuffle_pct
+qasc,chain_of_thought,300,accuracy,69.666666667,57.333333333
+qasc,self_refine,300,accuracy,65.333333333,64.333333333
+qasc,self_consistency,300,accuracy,68.000000000,64.000000000
+scienceqa_text,chain_of_thought,300,accuracy,76.666666667,70.666666667
+scienceqa_text,self_refine,300,accuracy,83.000000000,81.666666667
+scienceqa_text,self_consistency,300,accuracy,82.333333333,76.666666667
+boolq,chain_of_thought,200,accuracy,81.500000000,80.000000000
+boolq,self_refine,200,accuracy,74.500000000,70.500000000
+boolq,self_consistency,200,accuracy,83.000000000,80.000000000
+drop,chain_of_thought,200,answer_f1,15.137616764,14.030254151
+drop,self_refine,200,answer_f1,29.362262200,33.973993406
+drop,self_consistency,200,answer_f1,15.674798085,14.886364349

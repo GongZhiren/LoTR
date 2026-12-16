@@ -58,6 +58,7 @@ def main() -> None:
     parser.add_argument("--config", default="configs/method.yaml", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--checkpoint", help="local backbone directory")
     args = parser.parse_args()
 
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
@@ -65,7 +66,14 @@ def main() -> None:
     spec = yaml.safe_load(args.models_config.read_text(encoding="utf-8"))["models"][
         args.model_key
     ]
+    meta = json.loads(args.readouts.with_suffix(".model.json").read_text())
+    if meta["model_key"] != args.model_key or meta["checkpoint"] != spec["checkpoint"]:
+        raise ValueError("readout bank and backbone do not match")
+    if args.output.exists() and any(args.output.iterdir()):
+        raise FileExistsError("use an empty directory for the new controller")
     layer_readouts = np.load(args.readouts.with_suffix(".layers.npy"), mmap_mode="r")
+    if layer_readouts.shape[1:] != (meta["layers"], meta["hidden"]):
+        raise ValueError("readout dimensions do not match the bank")
     final_readouts = np.load(args.readouts.with_suffix(".final.npy"))
     with args.readouts.with_suffix(".jsonl").open(encoding="utf-8") as source:
         records = [json.loads(line) for line in source if line.strip()]
@@ -126,7 +134,7 @@ def main() -> None:
         min_tokens=int(template["min_tokens"]),
     )
     bundle = load_model(
-        spec["checkpoint"],
+        args.checkpoint or spec["checkpoint"],
         dtype=spec["dtype"],
         device=args.device,
         load_in_4bit=bool(spec["load_in_4bit"]),

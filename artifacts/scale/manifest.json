@@ -1,0 +1,57 @@
+{
+  "release": "scale",
+  "artifacts": {
+    "llama70": {
+      "checkpoint": "meta-llama/Llama-3.1-70B-Instruct",
+      "shape": [
+        5,
+        80,
+        64
+      ],
+      "files": {
+        "centroids.npy": {
+          "bytes": 188,
+          "sha256": "0dd6d806a4964539c97571a2c0bbe14ab7f5cc5170ff03e320f61caca08e0369"
+        },
+        "metadata.json": {
+          "bytes": 231,
+          "sha256": "933abae111e673d89d2f583b641599a4b882626cc6229dfa97bff31a3a0b22aa"
+        },
+        "probes.pt": {
+          "bytes": 12657387,
+          "sha256": "13556689bb63450bb23548debc12072565b324e16193dcf11122126ee4227189"
+        },
+        "templates.pt": {
+          "bytes": 103991,
+          "sha256": "6d1a6fc3c17eaa09c89f2888305c6cf80629a822a4b39d039aa164f19f606fdf"
+        }
+      }
+    },
+    "qwen32": {
+      "checkpoint": "Qwen/Qwen3-32B",
+      "shape": [
+        6,
+        64,
+        64
+      ],
+      "files": {
+        "centroids.npy": {
+          "bytes": 200,
+          "sha256": "efd185f5f7a0aa311a0d9362666389e6f23462b081cffcd24dfdcb49208fbda0"
+        },
+        "metadata.json": {
+          "bytes": 211,
+          "sha256": "476eb19bb0f3f60e2efd1aa2656d6fb2f47b438ffebefdc1d638e7ec4ce07dc7"
+        },
+        "probes.pt": {
+          "bytes": 7528139,
+          "sha256": "5034ef3c42f2f9aa613d668dfbfd38708c81703a17f06f21bc0237cfda147ddb"
+        },
+        "templates.pt": {
+          "bytes": 99895,
+          "sha256": "6fc345dd27244ddb38587f10ce82b49190423526389fb60d24fefbdc57c9e118"
+        }
+      }
+    }
+  }
+}

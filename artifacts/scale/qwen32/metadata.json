@@ -1,0 +1,11 @@
+{
+  "checkpoint": "Qwen/Qwen3-32B",
+  "cluster_dim": 3,
+  "foundation_layers": 3,
+  "hidden_size": 5120,
+  "model_key": "qwen32",
+  "num_heads": 64,
+  "num_layers": 64,
+  "num_states": 6,
+  "probe_scale": 0.5
+}

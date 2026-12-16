@@ -1,0 +1,11 @@
+{
+  "checkpoint": "meta-llama/Llama-3.1-70B-Instruct",
+  "cluster_dim": 3,
+  "foundation_layers": 3,
+  "hidden_size": 8192,
+  "model_key": "llama70",
+  "num_heads": 64,
+  "num_layers": 80,
+  "num_states": 5,
+  "probe_scale": 0.5
+}
