@@ -45,7 +45,12 @@ def main() -> None:
         ("llama70", "Llama 3.1 70B"),
     ]:
         rows = read(model + "/shared.csv", 4)
-        print(f"{label:18s}", comparison(rows))
+        gains = [float(r["lotr_pct"]) - float(r["identity_pct"]) for r in rows]
+        wins = sum(g > 0 for g in gains)
+        losses = sum(g < 0 for g in gains)
+        ties = len(gains) - wins - losses
+        print(f"{label:18s}", comparison(rows), f" W/T/L {wins}/{ties}/{losses}")
+        print("Completion tokens ", comparison(rows, "completion_tokens"))
     states = read("llama/state_count.csv", 12)
     one, six = (mean(states, k) for k in ("k1_pct", "k6_pct"))
     print("\nLlama 3.1 8B | 3 tasks x 4 procedures")

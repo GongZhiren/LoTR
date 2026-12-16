@@ -1,5 +1,5 @@
-dataset,paradigm,questions,metric,identity_pct,lotr_pct
-qasc,self_consistency,200,accuracy,86.500000000,85.500000000
-scienceqa_text,self_consistency,200,accuracy,97.000000000,98.000000000
-boolq,self_consistency,200,accuracy,86.000000000,86.000000000
-drop,self_consistency,200,answer_f1,39.192446370,45.288581675
+dataset,paradigm,questions,metric,identity_pct,lotr_pct,identity_completion_tokens,lotr_completion_tokens
+qasc,self_consistency,200,accuracy,86.500000000,85.500000000,723.715,732.165
+scienceqa_text,self_consistency,200,accuracy,97.000000000,98.000000000,503.245,516.745
+boolq,self_consistency,200,accuracy,86.000000000,86.000000000,450.935,469.725
+drop,self_consistency,200,answer_f1,39.192446370,45.288581675,393.570,400.255

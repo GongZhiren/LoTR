@@ -2,7 +2,7 @@
 
 From the repository root, run `python scripts/summarize_results.py` to aggregate the main results with Python’s standard library.
 
-Each CSV gives one row per dataset and procedure. Scores use a 0–100 scale. DROP and NarrativeQA use answer F1, HumanEval uses the proportion of programs that pass the tests, and the remaining tasks use accuracy. Identity runs the same procedure without changing head scales.
+Each score CSV gives one row per dataset and procedure. Scores use a 0–100 scale. DROP and NarrativeQA use answer F1, HumanEval uses the proportion of programs that pass the tests, and the remaining tasks use accuracy. Identity runs the same procedure without changing head scales.
 
 | Panel | Scores | How to run |
 |---|---|---|
@@ -18,3 +18,7 @@ Each CSV gives one row per dataset and procedure. Scores use a 0–100 scale. DR
 Average the rows of a single comparison with equal weight. Group the probe sweep by scale before averaging over tasks. Differences in percentage points subtract the unrounded means. Relative improvement divides this difference by the Identity mean. The completion-token columns average the tokens generated across all calls per question, including candidates and intermediate drafts.
 
 The state-count panel compares one and six states. The assignment panel compares learned, mismatched and shuffled head assignments at fixed gate values for each prefix. The head layout panel compares the learned and shuffled layouts across three procedures. Its Self-Refine rows overlap the assignment panel. The larger-backbone, assignment and layout panels use the same 1,000 questions. Keep these panels separate from the main results.
+
+## Routing cost
+
+[Forward and route-update times](llama/routing_cost.csv) are medians for Llama 3.1 8B on one A100 80 GB in BF16. At each prefix length, we alternate ungated and gated passes over the same input without KV reuse, discard two warm-ups and time 12 repeats with device synchronization. The gated pass uses precomputed scales on the final 16 positions. The overhead is `100 * (gated_ms / ungated_ms - 1)`. The separate `update_ms` column measures reading the last 16 positions, running the CPU probes and composing the next gates. End-to-end generation time depends on how often the controller updates and how the application handles the KV cache.
