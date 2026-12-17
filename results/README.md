@@ -6,7 +6,7 @@ Each score CSV gives one row per dataset and procedure. Scores use a 0–100 sca
 
 | Panel | Scores | How to run |
 |---|---|---|
-| Shared Self-Consistency | [Qwen2.5 14B](qwen/shared.csv) · [Mixtral 8×7B](mixtral/shared.csv) · [Qwen3 32B](qwen32/shared.csv) · [Llama 3.1 70B](llama70/shared.csv) | [Run shared](../REPRODUCIBILITY.md#shared-questions-across-backbones) |
+| Shared Self-Consistency | [Llama 3.1 8B](llama/shared.csv) · [Qwen2.5 14B](qwen/shared.csv) · [Mixtral 8×7B](mixtral/shared.csv) · [Qwen3 32B](qwen32/shared.csv) · [Llama 3.1 70B](llama70/shared.csv) | [Run shared](../REPRODUCIBILITY.md#shared-questions-across-backbones) |
 | Main | [Llama 8B](llama/main.csv) · [Qwen 14B](qwen/main.csv) · [Mixtral](mixtral/main.csv) | [Run main](../REPRODUCIBILITY.md#main-panels) |
 | Mixtral Self-Consistency | [Mixtral](mixtral/consistency.csv) | [Run Self-Consistency](../REPRODUCIBILITY.md#mixtral-across-procedures) |
 | State count | [Llama 8B](llama/state_count.csv) | [Run state count](../REPRODUCIBILITY.md#state-count-comparison) |

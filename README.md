@@ -68,12 +68,13 @@ Identity runs the same procedure without routing. Scores weight the benchmarks e
 
 [View all 64 comparisons](results/llama/main.csv) · [Reproduce the main results](REPRODUCIBILITY.md#main-panels)
 
-### Four more backbones on the same 800 questions
+### Five backbones on the same 800 questions
 
 Each backbone has its own controller. Self-Consistency draws three candidates per question with and without LoTR. We average QASC, ScienceQA-text, BoolQ and DROP equally, with 200 questions per task.
 
 | Model | Identity → LoTR | Gain | W/T/L | Token change |
 |---|---:|---:|---:|---:|
+| [Llama 3.1 8B](results/llama/shared.csv) | 58.58 → **59.41** | +0.83 pp | 3/0/1 | +0.14% |
 | [Qwen2.5 14B](results/qwen/shared.csv) | 71.71 → **71.87** | +0.16 pp | 3/0/1 | −1.25% |
 | [Mixtral 8×7B](results/mixtral/shared.csv) | 47.26 → **48.40** | +1.14 pp | 3/1/0 | +2.46% |
 | [Qwen3 32B](results/qwen32/shared.csv) | 76.14 → **77.07** | +0.93 pp | 2/1/1 | +3.19% |

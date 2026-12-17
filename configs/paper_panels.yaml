@@ -85,7 +85,7 @@ scale_panel:
   aggregate: equal_weight_dataset_macro
 
 shared_panel:
-  models: [qwen, mixtral, qwen32, llama70]
+  models: [llama, qwen, mixtral, qwen32, llama70]
   paradigm: self_consistency
   questions_per_task: 200
   datasets:

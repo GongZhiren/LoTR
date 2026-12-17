@@ -12,7 +12,7 @@ The [MIT license](../LICENSE) covers the LoTR implementation. Backbone weights, 
 
 ## Source splits
 
-The counts below cover the main Llama 8B, Qwen2.5 14B and Mixtral panels. The four transfer backbones share 200 validation items each from QASC, ScienceQA-text, BoolQ and DROP in the `shared` panel. The separate `scale` panel selects 300 QASC, 300 ScienceQA-text, 200 BoolQ and 200 DROP questions from validation. Each panel has its own ordered question list. A source split called *train* can supply held-out evaluation questions for a dataset outside the controller bank. The panel comparison always uses the same items in each arm.
+The counts below cover the main Llama 8B, Qwen2.5 14B and Mixtral panels. Llama 8B and the four transfer backbones share 200 validation items each from QASC, ScienceQA-text, BoolQ and DROP in the `shared` panel. The separate `scale` panel selects 300 QASC, 300 ScienceQA-text, 200 BoolQ and 200 DROP questions from validation. Each panel has its own ordered question list. A source split called *train* can supply held-out evaluation questions for a dataset outside the controller bank. The panel comparison always uses the same items in each arm.
 
 | Dataset | Upstream source and split | Use |
 |---|---|---|

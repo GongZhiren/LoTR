@@ -148,7 +148,7 @@ def test_shared_questions_and_votes():
     cfg = yaml.safe_load((ROOT / "configs/paper_panels.yaml").read_text())
     panel = cfg["shared_panel"]
     data = json.loads((ROOT / "configs/splits.json").read_text())
-    assert set(panel["models"]) == {"qwen", "mixtral", "qwen32", "llama70"}
+    assert set(panel["models"]) == {"llama", "qwen", "mixtral", "qwen32", "llama70"}
     assert panel["questions_per_task"] == 200
     assert set(panel["datasets"]) == {"qasc", "scienceqa_text", "boolq", "drop"}
     for d in panel["datasets"]:
@@ -166,12 +166,13 @@ def test_shared_questions_and_votes():
             )
         for m in panel["models"]:
             expected = "first_mention" if d in {"boolq", "scienceqa_text"} else "tail_first"
-            assert vote_parser(MODELS[m], d) == expected
+            assert vote_parser(MODELS[m], d, shared=True) == expected
     for m in panel["models"]:
         assert plan("shared", m, cfg) == [
             (d, "self_consistency", a)
             for d in panel["datasets"]
             for a in ("identity", "lotr")
         ]
-    with pytest.raises(ValueError):
-        plan("shared", "llama", cfg)
+    # The eight-procedure Llama panel uses its own defaults.
+    assert vote_parser(MODELS["llama"], "scienceqa_text") == "tail_first"
+    assert vote_parser(MODELS["llama"], "mmlu") == "first_mention"

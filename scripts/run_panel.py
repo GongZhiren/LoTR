@@ -49,7 +49,7 @@ def plan(name, model, config):
     if name == "shared":
         panel = config["shared_panel"]
         if model not in panel["models"]:
-            raise ValueError("the shared suite covers the four transfer models")
+            raise ValueError("the shared suite covers the five paper backbones")
         return [
             (d, panel["paradigm"], arm)
             for d in panel["datasets"]
@@ -194,6 +194,8 @@ def main():
             "--output",
             f,
         ]
+        if args.suite == "shared":
+            command.append("--shared-sc")
         if args.checkpoint:
             command += ["--checkpoint", args.checkpoint]
         if d == "humaneval":

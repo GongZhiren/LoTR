@@ -39,6 +39,7 @@ def main() -> None:
     print("Completion tokens ", comparison(primary, "completion_tokens"))
     print("\nSelf-Consistency | 200 questions per task")
     for model, label in [
+        ("llama", "Llama 3.1 8B"),
         ("qwen", "Qwen2.5 14B"),
         ("mixtral", "Mixtral 8x7B"),
         ("qwen32", "Qwen3 32B"),

@@ -130,7 +130,14 @@ def parse_args() -> argparse.Namespace:
         type=float,
         help="override the controller scale for a development sweep",
     )
+    parser.add_argument(
+        "--shared-sc",
+        action="store_true",
+        help="use the shared Self-Consistency vote rule, including for Llama 8B",
+    )
     args = parser.parse_args()
+    if args.shared_sc and (args.paradigm != "self_consistency" or args.assignment):
+        parser.error("--shared-sc requires standard Self-Consistency or its Identity arm")
     if args.probe_scale is not None:
         if args.identity:
             parser.error("--identity does not use --probe-scale")
@@ -139,8 +146,10 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
-def vote_parser(model_key, dataset, assignment=None, default="tail_first"):
+def vote_parser(model_key, dataset, assignment=None, default="tail_first", *, shared=False):
     """Use the vote rule for the selected panel, independently of final scoring."""
+    if shared:
+        return "first_mention" if dataset in ("boolq", "scienceqa_text") else default
     if (
         model_key == "llama_3_1_8b"
         and assignment is None
@@ -219,6 +228,7 @@ def main() -> None:
             paradigms["paradigms"][args.paradigm].get(
                 "vote_choice_parser", "tail_first"
             ),
+            shared=args.shared_sc,
         )
     settings = paradigms["paradigms"][args.paradigm]
     paradigm = build_paradigm(

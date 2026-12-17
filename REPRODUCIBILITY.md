@@ -118,7 +118,7 @@ Compare each output directory's summary.json against [chain-of-thought](results/
 
 ## Shared questions across backbones
 
-Each model answers the same 200 questions per task on QASC, ScienceQA-text, BoolQ and DROP. Run this suite to compare Self-Consistency with and without routing. For each question, both arms draw three candidates at temperature 0.7 with up to 384 tokens per candidate. The earliest candidate breaks a voting tie. The four models use the same voting rules, including first mentions on BoolQ and ScienceQA-text and all eight options on QASC. Final scoring uses accuracy or DROP answer F1. Average the four scores with equal weight. For each backbone, count wins, ties and losses using the unrounded task scores. Sum completion tokens over all three candidates for each question and average over the 800 questions. The percentage change is 100 × (LoTR mean / Identity mean − 1).
+Each model answers the same 200 questions per task on QASC, ScienceQA-text, BoolQ and DROP. Run this suite to compare Self-Consistency with and without routing. For each question, both arms draw three candidates at temperature 0.7 with up to 384 tokens per candidate. The earliest candidate breaks a voting tie. The five models use the same voting rules, including first mentions on BoolQ and ScienceQA-text and all eight options on QASC. Final scoring uses accuracy or DROP answer F1. Average the four scores with equal weight. For each backbone, count wins, ties and losses using the unrounded task scores. Sum completion tokens over all three candidates for each question and average over the 800 questions. The percentage change is 100 × (LoTR mean / Identity mean − 1).
 
 Prepare the four files once. The shared and scale panels use the same 200 BoolQ questions, disjoint from both the controller development pool and the 128-question calibration split. If you already prepared these panels, regenerate both BoolQ files in new output directories. The main panels use their own question lists. The data loader checks the ordered IDs, questions, answers and option order against the split manifest. If you already have the scale files, add `--source "data/scale/$task.jsonl"` to the preparation command.
 
@@ -129,7 +129,9 @@ done
 python scripts/run_panel.py --model qwen --suite shared --data-dir data/shared --output-dir runs/shared/qwen
 ```
 
-For another model, replace both occurrences of `qwen` with `mixtral`, `qwen32` or `llama70`. Install the quantization extra for Mixtral. Each run uses one device and the controller for the selected model. To inspect the eight cells without loading the backbone, append `--plan`. Use `--checkpoint` to select a local copy of that backbone.
+For another model, replace both occurrences of `qwen` with `llama`, `mixtral`, `qwen32` or `llama70`. Install the quantization extra for Mixtral. Each run uses one device and the controller for the selected model. To inspect the eight cells without loading the backbone, append `--plan`. Use `--checkpoint` to select a local copy of that backbone.
+
+Use `--model llama --suite shared` for the Llama 8B point in Figure 1. The runner selects the common question lists and vote rules. Pass `--shared-sc` for both arms if calling `run_paradigm.py` directly. The eight-procedure Llama panel keeps its own lists and voting defaults.
 
 The 1,000-question scale panel extends these same questions by 100 each on QASC and ScienceQA-text. The Mixtral procedure comparison uses a separate set with CODAH and HumanEval. Its 800 questions serve a different comparison. Keep the output directories separate.
 
