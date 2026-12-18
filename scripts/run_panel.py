@@ -143,7 +143,14 @@ def main():
         action="store_true",
         help="list the cells without loading data or models",
     )
+    parser.add_argument(
+        "--sampling-seed",
+        type=int,
+        help="override the sampling seed base for a shared evaluation (default 42)",
+    )
     args = parser.parse_args()
+    if args.sampling_seed is not None and (args.suite != "shared" or args.sampling_seed < 0):
+        parser.error("--sampling-seed requires --suite shared and a nonnegative integer")
     cells = plan(
         args.suite,
         args.model,
@@ -196,6 +203,8 @@ def main():
         ]
         if args.suite == "shared":
             command.append("--shared-sc")
+            if args.sampling_seed is not None:
+                command += ["--sampling-seed", str(args.sampling_seed)]
         if args.checkpoint:
             command += ["--checkpoint", args.checkpoint]
         if d == "humaneval":

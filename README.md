@@ -70,17 +70,17 @@ Identity runs the same procedure without routing. Scores weight the benchmarks e
 
 ### Five backbones on the same 800 questions
 
-Each backbone has its own controller. Self-Consistency draws three candidates per question with and without LoTR. We average QASC, ScienceQA-text, BoolQ and DROP equally, with 200 questions per task.
+We fit one controller per backbone. For each of three sampling seeds, Self-Consistency draws three candidates per question with and without LoTR. We average QASC, ScienceQA-text, BoolQ and DROP equally, with 200 questions per task.
 
 | Model | Identity → LoTR | Gain | W/T/L | Token change |
 |---|---:|---:|---:|---:|
-| [Llama 3.1 8B](results/llama/shared.csv) | 58.58 → **59.41** | +0.83 pp | 3/0/1 | +0.14% |
-| [Qwen2.5 14B](results/qwen/shared.csv) | 71.71 → **71.87** | +0.16 pp | 3/0/1 | −1.25% |
-| [Mixtral 8×7B](results/mixtral/shared.csv) | 47.26 → **48.40** | +1.14 pp | 3/1/0 | +2.46% |
-| [Qwen3 32B](results/qwen32/shared.csv) | 76.14 → **77.07** | +0.93 pp | 2/1/1 | +3.19% |
-| [Llama 3.1 70B](results/llama70/shared.csv) | 77.17 → **78.70** | +1.52 pp | 2/1/1 | +2.29% |
+| [Llama 3.1 8B](results/llama/shared.csv) | 57.38 → **59.30** | +1.92 ± 1.14 pp | 3/0/1 | +0.31% |
+| [Qwen2.5 14B](results/qwen/shared.csv) | **72.38** → 71.71 | −0.67 ± 1.29 pp | 1/0/3 | −0.63% |
+| [Mixtral 8×7B](results/mixtral/shared.csv) | 47.81 → **49.10** | +1.29 ± 0.61 pp | 3/1/0 | +2.73% |
+| [Qwen3 32B](results/qwen32/shared.csv) | 75.78 → **75.98** | +0.20 ± 0.66 pp | 2/1/1 | +3.52% |
+| [Llama 3.1 70B](results/llama70/shared.csv) | 77.26 → **77.73** | +0.47 ± 1.10 pp | 3/0/1 | +1.41% |
 
-W/T/L counts tasks won, tied or lost against Identity. Token change compares mean completion tokens per question across all three candidates.
+Gains show the mean ± sample standard deviation over seeds. W/T/L counts tasks won, tied or lost against Identity by mean score. Token change compares mean completion tokens per question across all three candidates.
 
 [Scores by task](https://gongzhiren.github.io/LoTR-website/#results) · [Reproduce the shared evaluation](REPRODUCIBILITY.md#shared-questions-across-backbones) · [All result tables](results/)
 

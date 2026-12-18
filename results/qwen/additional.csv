@@ -1,0 +1,7 @@
+sampling_seed,dataset,paradigm,questions,metric,identity_pct,lotr_pct,identity_completion_tokens,lotr_completion_tokens
+42,mmlu,self_consistency,200,accuracy,72.5,72.5,690.895,681.28
+42,codah,self_consistency,200,accuracy,85.0,88.0,347.535,354.93
+43,mmlu,self_consistency,200,accuracy,72.5,75.0,686.025,688.085
+43,codah,self_consistency,200,accuracy,87.5,89.0,337.355,347.825
+44,mmlu,self_consistency,200,accuracy,76.0,74.5,678.855,683.875
+44,codah,self_consistency,200,accuracy,86.5,89.0,353.215,340.8

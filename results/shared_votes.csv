@@ -1,0 +1,6 @@
+model,questions,seeds,pairs,active,identity_correct,corrected,lost,net,lotr_correct
+llama,600,3,1800,1800,1297,209,190,19,1316
+qwen,600,3,1800,1792,1518,57,67,-10,1508
+mixtral,600,3,1800,499,1098,30,17,13,1111
+qwen32,600,3,1800,1211,1510,59,36,23,1533
+llama70,600,3,1800,1798,1598,72,67,5,1603

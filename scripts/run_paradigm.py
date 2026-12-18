@@ -135,7 +135,14 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="use the shared Self-Consistency vote rule, including for Llama 8B",
     )
+    parser.add_argument(
+        "--sampling-seed",
+        type=int,
+        help="override the sampling seed base for a shared evaluation (default 42)",
+    )
     args = parser.parse_args()
+    if args.sampling_seed is not None and (not args.shared_sc or args.sampling_seed < 0):
+        parser.error("--sampling-seed requires --shared-sc and a nonnegative integer")
     if args.shared_sc and (args.paradigm != "self_consistency" or args.assignment):
         parser.error("--shared-sc requires standard Self-Consistency or its Identity arm")
     if args.probe_scale is not None:
@@ -241,6 +248,8 @@ def main() -> None:
     if artifact and artifact.metadata["num_states"] == 1:
         arm = "k1"
     seed_base = int(paradigms["sampling_seed_base"])
+    if args.sampling_seed is not None:
+        seed_base = args.sampling_seed
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     total = 0.0

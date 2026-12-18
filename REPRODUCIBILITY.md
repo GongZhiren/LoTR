@@ -118,7 +118,7 @@ Compare each output directory's summary.json against [chain-of-thought](results/
 
 ## Shared questions across backbones
 
-Each model answers the same 200 questions per task on QASC, ScienceQA-text, BoolQ and DROP. Run this suite to compare Self-Consistency with and without routing. For each question, both arms draw three candidates at temperature 0.7 with up to 384 tokens per candidate. The earliest candidate breaks a voting tie. The five models use the same voting rules, including first mentions on BoolQ and ScienceQA-text and all eight options on QASC. Final scoring uses accuracy or DROP answer F1. Average the four scores with equal weight. For each backbone, count wins, ties and losses using the unrounded task scores. Sum completion tokens over all three candidates for each question and average over the 800 questions. The percentage change is 100 × (LoTR mean / Identity mean − 1).
+Each model answers the same 200 questions per task on QASC, ScienceQA-text, BoolQ and DROP. Run this suite to compare Self-Consistency with and without routing. For each question, both arms draw three candidates at temperature 0.7 with up to 384 tokens per candidate. The earliest candidate breaks a voting tie. The five models use the same voting rules, including first mentions on BoolQ and ScienceQA-text and all eight options on QASC. Final scoring uses accuracy or DROP answer F1. Average each task over three sampling seeds, then weight the four tasks equally. Count wins, ties and losses using the unrounded task means. Sum completion tokens over all three candidates for each question and average across questions and seeds. The percentage change is 100 × (LoTR mean / Identity mean − 1).
 
 Prepare the four files once. The shared and scale panels use the same 200 BoolQ questions, disjoint from both the controller development pool and the 128-question calibration split. If you already prepared these panels, regenerate both BoolQ files in new output directories. The main panels use their own question lists. The data loader checks the ordered IDs, questions, answers and option order against the split manifest. If you already have the scale files, add `--source "data/scale/$task.jsonl"` to the preparation command.
 
@@ -126,14 +126,55 @@ Prepare the four files once. The shared and scale panels use the same 200 BoolQ 
 for task in qasc scienceqa_text boolq drop; do
   python scripts/prepare_data.py --panel shared --dataset "$task" --output "data/shared/$task.jsonl"
 done
-python scripts/run_panel.py --model qwen --suite shared --data-dir data/shared --output-dir runs/shared/qwen
+model=qwen
+for seed in 42 43 44; do
+  python scripts/run_panel.py --model "$model" --suite shared --data-dir data/shared \
+    --sampling-seed "$seed" --output-dir "runs/shared/$model/$seed"
+done
+python scripts/summarize_shared.py --model "$model" --runs "runs/shared/$model" \
+  --csv "runs/shared/$model/shared_seeds.csv"
 ```
 
-For another model, replace both occurrences of `qwen` with `llama`, `mixtral`, `qwen32` or `llama70`. Install the quantization extra for Mixtral. Each run uses one device and the controller for the selected model. To inspect the eight cells without loading the backbone, append `--plan`. Use `--checkpoint` to select a local copy of that backbone.
+For another model, set `model` to `llama`, `mixtral`, `qwen32` or `llama70`. Install the quantization extra for Mixtral. Each run uses one device and the controller for the selected model. To inspect the eight cells without loading the backbone, append `--plan`. Use `--checkpoint` to select a local copy of that backbone.
 
-Use `--model llama --suite shared` for the Llama 8B point in Figure 1. The runner selects the common question lists and vote rules. Pass `--shared-sc` for both arms if calling `run_paradigm.py` directly. The eight-procedure Llama panel keeps its own lists and voting defaults.
+Use `--model llama --suite shared` for the Llama 8B point in Figure 1. The runner selects the common question lists and vote rules. For a single run, omit `--sampling-seed` to use seed 42. Pass `--shared-sc` and the same `--sampling-seed` to both arms when calling `run_paradigm.py` directly. The eight-procedure Llama panel keeps its own lists and voting defaults.
 
-The 1,000-question scale panel extends these same questions by 100 each on QASC and ScienceQA-text. The Mixtral procedure comparison uses a separate set with CODAH and HumanEval. Its 800 questions serve a different comparison. Keep the output directories separate.
+The 1,000-question scale panel uses seed 42 and extends these same questions by 100 each on QASC and ScienceQA-text. The Mixtral procedure comparison uses a separate set with CODAH and HumanEval. Its 800 questions serve a different comparison. Keep the output directories separate.
+
+### Additional tasks for Qwen2.5 14B
+
+Use the first 200 questions in the MMLU and CODAH lists below. The panel names select question lists. Both tasks use the Qwen2.5 14B checkpoint, its original controller and three-candidate Self-Consistency. Candidate voting reads the final answer first. Keep these scores separate from the four shared tasks.
+
+```bash
+python scripts/prepare_data.py --panel qwen --dataset mmlu --output data/extra/mmlu.jsonl
+python scripts/prepare_data.py --panel mixtral --dataset codah --output data/extra/codah.jsonl
+for seed in 42 43 44; do
+  for task in mmlu codah; do
+    for arm in identity lotr; do
+      flag=""
+      if [ "$arm" = identity ]; then flag="--identity"; fi
+      python scripts/run_paradigm.py --model-key qwen_2_5_14b --paradigm self_consistency \
+        --dataset "$task" --data "data/extra/$task.jsonl" --limit 200 --shared-sc \
+        --sampling-seed "$seed" $flag --output "runs/extra/qwen/$seed/$task-self_consistency-$arm.jsonl"
+    done
+  done
+done
+python scripts/summarize_shared.py --model qwen --qwen-extra --runs runs/extra/qwen \
+  --csv runs/extra/qwen/shared_seeds.csv
+python scripts/analyze_votes.py --models qwen --qwen-extra --runs runs/extra
+```
+
+Each task contributes 600 pairs of final answers from 200 questions at three seeds. A correction changes a wrong answer to a correct one. A loss changes a correct answer to a wrong one.
+
+### When routing changes the vote
+
+After running the three seeds above for both Qwen models, compare their paired decisions with the following command.
+
+```bash
+python scripts/analyze_votes.py --runs runs/shared --models qwen qwen32
+```
+
+For the complete table, run all five backbones and omit `--models`. The script groups decisions by agreement among the three Identity votes and reports the subset with a routing update on every selected model. Each model has 1,800 paired decisions over three seeds on the same 600 questions. The binary counts use QASC, ScienceQA-text and BoolQ. DROP retains its continuous F1 score in the four-task means. See the [paired decisions](results/shared_votes.csv).
 
 ## Larger backbones
 

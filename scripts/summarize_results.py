@@ -37,7 +37,7 @@ def main() -> None:
     print("Llama 3.1 8B | 8 tasks x 8 procedures")
     print("Mean score        ", comparison(primary))
     print("Completion tokens ", comparison(primary, "completion_tokens"))
-    print("\nSelf-Consistency | 200 questions per task")
+    print("\nSelf-Consistency | 200 questions per task, three seeds")
     for model, label in [
         ("llama", "Llama 3.1 8B"),
         ("qwen", "Qwen2.5 14B"),

@@ -1,0 +1,13 @@
+sampling_seed,dataset,paradigm,questions,metric,identity_pct,lotr_pct,identity_completion_tokens,lotr_completion_tokens
+42,qasc,self_consistency,200,accuracy,41.0,42.5,364.47,358.765
+42,scienceqa_text,self_consistency,200,accuracy,62.0,62.5,266.81,274.705
+42,boolq,self_consistency,200,accuracy,77.5,77.5,201.135,204.595
+42,drop,self_consistency,200,answer_f1,8.55883526223825,11.105726005529108,418.66,443.825
+43,qasc,self_consistency,200,accuracy,43.0,43.5,354.935,361.745
+43,scienceqa_text,self_consistency,200,accuracy,64.5,64.5,273.645,272.615
+43,boolq,self_consistency,200,accuracy,77.0,77.0,205.39,211.33
+43,drop,self_consistency,200,answer_f1,7.9950543734379735,10.571467341111104,426.145,443.785
+44,qasc,self_consistency,200,accuracy,47.0,49.0,348.525,346.215
+44,scienceqa_text,self_consistency,200,accuracy,60.5,62.5,279.825,286.76
+44,boolq,self_consistency,200,accuracy,76.5,76.5,204.815,209.1
+44,drop,self_consistency,200,answer_f1,8.129933691608974,11.993382765583064,420.52,454.295
