@@ -82,7 +82,7 @@ We fit one controller per backbone. For each of three sampling seeds, Self-Consi
 
 Gains show the mean ± sample standard deviation over seeds. W/T/L counts tasks won, tied or lost against Identity by mean score. Token change compares mean completion tokens per question across all three candidates.
 
-[Scores by task](https://gongzhiren.github.io/LoTR-website/#results) · [Reproduce the shared evaluation](REPRODUCIBILITY.md#shared-questions-across-backbones) · [All result tables](results/)
+[Scores by task](https://gongzhiren.github.io/LoTR-website/#results) · [Reproduce the shared evaluation](REPRODUCIBILITY.md#shared-questions-across-backbones) · [1,000-question extension](results/README.md#larger-backbones) · [All result tables](results/)
 
 <details>
 <summary><strong>What changes with six states instead of one?</strong></summary>
@@ -142,15 +142,15 @@ python scripts/score_predictions.py runs/example/{identity,lotr}.jsonl
 
 ## Bundled controllers
 
-The repository includes **five backbone-specific controllers** and a single-state Llama 8B control. Obtain [the base models](docs/SOURCES.md) separately. Each state count links to a ready-to-load checkpoint.
+The repository includes **five backbone-specific controllers** and a single-state Llama 8B control. Obtain [the base models](docs/SOURCES.md) separately. Each state count links to a ready-to-load checkpoint. Sizes are the combined disk space of the four files in each main controller.
 
-| Backbone | Checkpoint |
-|---|---|
-| Llama 3.1 8B Instruct | [K = 6](artifacts/paper-v1/llama_3_1_8b/) · [K = 1](artifacts/llama-k1/) |
-| Qwen2.5 14B Instruct | [K = 6](artifacts/paper-v1/qwen_2_5_14b/) |
-| Mixtral 8×7B Instruct v0.1 | [K = 6](artifacts/paper-v1/mixtral_8x7b/) |
-| Qwen3 32B | [K = 6](artifacts/scale/qwen32/) |
-| Llama 3.1 70B Instruct | [K = 5](artifacts/scale/llama70/) |
+| Backbone | Checkpoint | Size |
+|---|---|---:|
+| Llama 3.1 8B Instruct | [K = 6](artifacts/paper-v1/llama_3_1_8b/) · [K = 1](artifacts/llama-k1/) | 2.76 MiB |
+| Qwen2.5 14B Instruct | [K = 6](artifacts/paper-v1/qwen_2_5_14b/) | 5.34 MiB |
+| Mixtral 8×7B Instruct v0.1 | [K = 6](artifacts/paper-v1/mixtral_8x7b/) | 2.76 MiB |
+| Qwen3 32B | [K = 6](artifacts/scale/qwen32/) | 7.28 MiB |
+| Llama 3.1 70B Instruct | [K = 5](artifacts/scale/llama70/) | 12.17 MiB |
 
 ```python
 from lotr import load_artifact

@@ -137,9 +137,9 @@ python scripts/summarize_shared.py --model "$model" --runs "runs/shared/$model" 
 
 For another model, set `model` to `llama`, `mixtral`, `qwen32` or `llama70`. Install the quantization extra for Mixtral. Each run uses one device and the controller for the selected model. To inspect the eight cells without loading the backbone, append `--plan`. Use `--checkpoint` to select a local copy of that backbone.
 
-Use `--model llama --suite shared` for the Llama 8B point in Figure 1. The runner selects the common question lists and vote rules. For a single run, omit `--sampling-seed` to use seed 42. Pass `--shared-sc` and the same `--sampling-seed` to both arms when calling `run_paradigm.py` directly. The eight-procedure Llama panel keeps its own lists and voting defaults.
+Use `--model llama --suite shared` for the Llama 8B row in Figure 1. The runner selects the common question lists and vote rules. For a single run, omit `--sampling-seed` to use seed 42. Pass `--shared-sc` and the same `--sampling-seed` to both arms when calling `run_paradigm.py` directly. The eight-procedure Llama panel keeps its own lists and voting defaults.
 
-The 1,000-question scale panel uses seed 42 and extends these same questions by 100 each on QASC and ScienceQA-text. The Mixtral procedure comparison uses a separate set with CODAH and HumanEval. Its 800 questions serve a different comparison. Keep the output directories separate.
+The [1,000-question panel](#larger-backbones) adds 100 questions each on QASC and ScienceQA-text to the same 800 questions at each seed. The Mixtral procedure comparison uses a separate set with CODAH and HumanEval. Its 800 questions serve a different comparison. Keep the output directories separate.
 
 ### Additional tasks for Qwen2.5 14B
 
@@ -184,11 +184,17 @@ The scale panel compares Identity and LoTR on the same 1,000 questions for each 
 for task in qasc scienceqa_text boolq drop; do
   python scripts/prepare_data.py --panel scale --dataset "$task" --output "data/scale/$task.jsonl"
 done
-python scripts/run_panel.py --suite scale --model qwen32 --data-dir data/scale --output-dir runs/scale/qwen32
-python scripts/run_panel.py --suite scale --model llama70 --data-dir data/scale --output-dir runs/scale/llama70
+for model in qwen32 llama70; do
+  for seed in 42 43 44; do
+    python scripts/run_panel.py --suite scale --model "$model" --data-dir data/scale \
+      --sampling-seed "$seed" --output-dir "runs/scale/$model/$seed"
+  done
+  python scripts/summarize_shared.py --scale --model "$model" --runs "runs/scale/$model" \
+    --csv "runs/scale/$model/scale_seeds.csv"
+done
 ```
 
-Each command loads one BF16 backbone on a single device. Allow room for activations in addition to model weights. Use `--plan` to list the eight runs per model. For a short trial, use `scripts/run_paradigm.py` with the corresponding model key, `--paradigm self_consistency` and `--limit 1`. On BoolQ and ScienceQA-text, candidate voting uses first mentions. QASC uses A–H throughout. The selected answer is scored with the same final scorer as the main panel. The macro gives equal weight to the four task scores.
+Each evaluation loads one BF16 backbone on a single device. Allow room for activations in addition to model weights. Use `--plan` to list the eight runs per model. For a short trial, use `scripts/run_paradigm.py` with the corresponding model key, `--paradigm self_consistency` and `--limit 1`. On BoolQ and ScienceQA-text, candidate voting uses first mentions. QASC uses A–H throughout. The selected answer is scored with the same final scorer as the main panel. Average the four task scores equally within a seed, then average the three seeds. The first 200 questions of each task match the shared panel exactly, so the two panels overlap. Omitting `--sampling-seed` runs seed 42.
 
 ## State and head assignment
 

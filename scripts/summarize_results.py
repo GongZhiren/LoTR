@@ -52,6 +52,9 @@ def main() -> None:
         ties = len(gains) - wins - losses
         print(f"{label:18s}", comparison(rows), f" W/T/L {wins}/{ties}/{losses}")
         print("Completion tokens ", comparison(rows, "completion_tokens"))
+    print("\nSelf-Consistency | 1,000 questions, four equally weighted tasks, three seeds")
+    for model, label in [("qwen32", "Qwen3 32B"), ("llama70", "Llama 3.1 70B")]:
+        print(f"{label:18s}", comparison(read(model + "/scale.csv", 4)))
     states = read("llama/state_count.csv", 12)
     one, six = (mean(states, k) for k in ("k1_pct", "k6_pct"))
     print("\nLlama 3.1 8B | 3 tasks x 4 procedures")

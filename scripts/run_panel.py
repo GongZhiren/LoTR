@@ -146,11 +146,12 @@ def main():
     parser.add_argument(
         "--sampling-seed",
         type=int,
-        help="override the sampling seed base for a shared evaluation (default 42)",
+        help="override the sampling seed base for shared or scale evaluations (default 42)",
     )
     args = parser.parse_args()
-    if args.sampling_seed is not None and (args.suite != "shared" or args.sampling_seed < 0):
-        parser.error("--sampling-seed requires --suite shared and a nonnegative integer")
+    seeded = args.suite in ("shared", "scale")
+    if args.sampling_seed is not None and (not seeded or args.sampling_seed < 0):
+        parser.error("--sampling-seed requires --suite shared or scale and a nonnegative integer")
     cells = plan(
         args.suite,
         args.model,
@@ -201,7 +202,7 @@ def main():
             "--output",
             f,
         ]
-        if args.suite == "shared":
+        if seeded:
             command.append("--shared-sc")
             if args.sampling_seed is not None:
                 command += ["--sampling-seed", str(args.sampling_seed)]

@@ -75,6 +75,8 @@ mixtral_transfer_panel:
   aggregate: equal_weight_dataset_macro
 
 scale_panel:
+  sampling_seeds: [42, 43, 44]
+  questions_per_task: {qasc: 300, scienceqa_text: 300, boolq: 200, drop: 200}
   models: [qwen32, llama70]
   paradigm: self_consistency
   datasets:

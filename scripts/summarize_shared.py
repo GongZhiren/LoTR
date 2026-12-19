@@ -1,4 +1,4 @@
-"""Rescore the three matched Self-Consistency draws on the shared questions."""
+"""Rescore three matched Self-Consistency draws on one panel."""
 
 import argparse
 import csv
@@ -28,8 +28,13 @@ def check_record(row, model, dataset, arm, uid, seed, settings):
         raise ValueError(f"unexpected run for {model}/{dataset}/{arm}/{uid}, seed {seed}")
 
 
-def collect(runs, model, on_accuracy_pair=None, *, qwen_extra=False):
-    panel = yaml.safe_load(Path("configs/paper_panels.yaml").read_text())["shared_panel"]
+def collect(runs, model, on_accuracy_pair=None, *, qwen_extra=False, scale=False):
+    if qwen_extra and scale:
+        raise ValueError("Select only one evaluation panel")
+    config = yaml.safe_load(Path("configs/paper_panels.yaml").read_text())
+    panel = config["scale_panel" if scale else "shared_panel"]
+    if scale and model not in {MODELS[key] for key in panel["models"]}:
+        raise ValueError("The scale panel requires qwen32 or llama70")
     splits = json.loads(Path("configs/splits.json").read_text())
     params = yaml.safe_load(Path("configs/paradigms.yaml").read_text())
     if qwen_extra:
@@ -39,13 +44,14 @@ def collect(runs, model, on_accuracy_pair=None, *, qwen_extra=False):
         sources = {"mmlu": "qwen", "codah": "mixtral"}
     else:
         datasets = panel["datasets"]
-        sources = {task: "shared" for task in datasets}
+        sources = dict.fromkeys(datasets, "scale" if scale else "shared")
     inputs = {}
     for seed in panel["sampling_seeds"]:
         for d, metric in datasets.items():
             key = splits["panels"][sources[d]][d]
             ids = splits["selections"][key]["items"]
-            n = panel["questions_per_task"]
+            count = panel["questions_per_task"]
+            n = count[d] if scale else count
             if qwen_extra:
                 ids = ids[:n]
             if len(ids) != n:
@@ -95,14 +101,23 @@ def main():
     parser.add_argument("--model", choices=MODELS, required=True)
     parser.add_argument("--runs", type=Path, required=True, help="contains 42/, 43/ and 44/")
     parser.add_argument("--csv", type=Path)
-    parser.add_argument(
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--scale", action="store_true",
+        help="summarize the 1,000-question Qwen3 32B or Llama 70B evaluation",
+    )
+    group.add_argument(
         "--qwen-extra", action="store_true",
         help="summarize the two Qwen2.5 14B appendix tasks separately from the shared tasks",
     )
     args = parser.parse_args()
     if args.qwen_extra and args.model != "qwen":
         parser.error("--qwen-extra requires --model qwen")
-    rows = list(collect(args.runs, MODELS[args.model], qwen_extra=args.qwen_extra))
+    if args.scale and args.model not in ("qwen32", "llama70"):
+        parser.error("--scale requires --model qwen32 or llama70")
+    rows = list(collect(
+        args.runs, MODELS[args.model], qwen_extra=args.qwen_extra, scale=args.scale,
+    ))
     if args.csv:
         with args.csv.open("x", newline="") as target:
             writer = csv.DictWriter(target, fieldnames=rows[0].keys())

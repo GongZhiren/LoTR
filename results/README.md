@@ -24,6 +24,10 @@ The state-count panel compares one and six states. The assignment panel compares
 
 [Forward and route-update times](llama/routing_cost.csv) are medians for Llama 3.1 8B on one A100 80 GB in BF16. At each prefix length, we alternate ungated and gated passes over the same input without KV reuse, discard two warm-ups and time 12 repeats with device synchronization. The gated pass uses precomputed scales on the final 16 positions. The overhead is `100 * (gated_ms / ungated_ms - 1)`. The separate `update_ms` column measures reading the last 16 positions, running the CPU probes and composing the next gates. End-to-end generation time depends on how often the controller updates and how the application handles the KV cache.
 
+### Larger backbones
+
+The 1,000-question comparison uses the same four tasks and three seeds as the shared comparison. It adds 100 questions each on QASC and ScienceQA-text. The first 200 questions per task are identical in both comparisons. Each task carries one quarter of the weight. The files named `scale.csv` give mean scores over the three seeds. See the individual draws for [Qwen3 32B](qwen32/scale_seeds.csv) and [Llama 70B](llama70/scale_seeds.csv).
+
 ### Shared Self-Consistency
 
 For each backbone, `shared.csv` gives means over sampling seeds 42, 43 and 44. The adjacent `shared_seeds.csv` reports each seed separately. Every draw uses the same 200 questions per task. Completion tokens include all three candidates. Run `python scripts/summarize_results.py` from the repository root to compute the model means.
