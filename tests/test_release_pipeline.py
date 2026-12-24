@@ -91,7 +91,7 @@ def test_panels_and_state_count():
     assert [
         round(fmean(float(r[k + "_pct"]) for r in cells), 3)
         for k in ["identity", "k1", "k6"]
-    ] == [53.612, 53.731, 56.568]
+    ] == [54.299, 54.363, 57.313]
     ctrl = load_artifact(ROOT / "artifacts/llama-k1")
     gates, weights = route_from_readouts(
         torch.zeros(32, 4096),

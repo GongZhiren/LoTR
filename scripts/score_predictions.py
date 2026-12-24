@@ -20,7 +20,12 @@ def read_jsonl(path):
 
 
 def aggregate(
-    records, tests=None, allow_code=False, single_arm=False, reference_arm="identity"
+    records,
+    tests=None,
+    allow_code=False,
+    single_arm=False,
+    reference_arm="identity",
+    legacy_open=False,
 ):
     cells = defaultdict(dict)
     contracts = {}
@@ -71,6 +76,7 @@ def aggregate(
             task_type=r["task_type"],
             gold=r["gold"],
             choice_count=count,
+            legacy_open=legacy_open,
             tests=reference.get("tests"),
             entry_point=reference.get("entry_point"),
         )
@@ -153,6 +159,11 @@ def main():
         default="identity",
         help="reference arm for paired differences (shuffle for the layout panel)",
     )
+    parser.add_argument(
+        "--legacy-open",
+        action="store_true",
+        help="Retain a repeated final-answer label in open QA for comparison.",
+    )
     parser.add_argument("--json-out", type=Path)
     args = parser.parse_args()
     tests = {}
@@ -168,7 +179,9 @@ def main():
         args.allow_code_execution,
         args.single_arm,
         args.reference,
+        legacy_open=args.legacy_open,
     )
+    report["open_answer_rule"] = "legacy" if args.legacy_open else "single-label"
     for row in report["cells"]:
         print("{model} {paradigm} {dataset} {arm} n={n} {score_pct:.3f}%".format(**row))
     for row in report["summary"]:

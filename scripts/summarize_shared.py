@@ -9,6 +9,7 @@ from statistics import fmean
 import yaml
 
 from lotr.generation import sample_seed
+from lotr.scoring import normalize_open_answer, score_prediction
 from run_panel import MODELS
 from run_paradigm import vote_parser
 from score_predictions import aggregate, read_jsonl
@@ -28,7 +29,7 @@ def check_record(row, model, dataset, arm, uid, seed, settings):
         raise ValueError(f"unexpected run for {model}/{dataset}/{arm}/{uid}, seed {seed}")
 
 
-def collect(runs, model, on_accuracy_pair=None, *, qwen_extra=False, scale=False):
+def collect(runs, model, on_accuracy_pair=None, *, qwen_extra=False, scale=False, on_drop=None):
     if qwen_extra and scale:
         raise ValueError("Select only one evaluation panel")
     config = yaml.safe_load(Path("configs/paper_panels.yaml").read_text())
@@ -70,6 +71,8 @@ def collect(runs, model, on_accuracy_pair=None, *, qwen_extra=False, scale=False
                         raise ValueError(f"input changed for {d}/{uid}")
                     records.append(row)
             cells = {v["arm"]: v for v in aggregate(records)["cells"]}
+            if d == "drop" and on_drop:
+                on_drop(records)
             if on_accuracy_pair and metric == "accuracy":
                 n = len(ids)
                 for a, b in zip(records[:n], records[n:], strict=True):
@@ -96,11 +99,60 @@ def summarize(rows):
     return dict(identity=base, lotr=routed, delta_pp=routed - base, token_pct=100 * (tokens - 1))
 
 
+def label_comparison(rows, drop_records):
+    """Compare the two extraction rules without changing a vote or reference."""
+    if not drop_records:
+        raise ValueError("No DROP records")
+    report = {}
+    pairs = {}
+    kept = {"identity": [], "lotr": []}
+    for r in drop_records:
+        if r["task_type"] != "multihop_qa":
+            raise ValueError("Expected an open answer")
+        args = {"task_type": r["task_type"], "gold": r["gold"]}
+        old = score_prediction(r["prediction"], legacy_open=True, **args)
+        new = score_prediction(r["prediction"], **args)
+        arm = r["arm"]
+        key = (r["seed"], r["id"])
+        correct = normalize_open_answer(new.parsed) == normalize_open_answer(r["gold"])
+        if arm in pairs.setdefault(key, {}):
+            raise ValueError("Duplicate DROP prediction")
+        pairs[key][arm] = (correct, old.value)
+        counts = report.setdefault(arm, {"n": 0, "repetitions": 0, "exact": 0})
+        counts["n"] += 1
+        counts["repetitions"] += new.parsed != old.parsed
+        counts["exact"] += correct
+        kept[arm].append(old.value)
+    if any(p.keys() != kept.keys() for p in pairs.values()):
+        raise ValueError("Unpaired DROP prediction")
+    same = [
+        (p["identity"][1], p["lotr"][1])
+        for p in pairs.values()
+        if p["identity"][0] and p["lotr"][0]
+    ]
+    report["both_exact"] = len(same)
+    report["keep_favors_identity"] = sum(x > y for x, y in same)
+    report["keep_favors_lotr"] = sum(y > x for x, y in same)
+    # DROP has the same question count at each seed and carries a quarter of the mean.
+    old_drop = 100 * (fmean(kept["lotr"]) - fmean(kept["identity"]))
+    selected = [r for r in rows if r["dataset"] == "drop"]
+    if len(pairs) != sum(int(r["questions"]) for r in selected):
+        raise ValueError("DROP count differs from the summary")
+    new_drop = summarize(selected)["delta_pp"]
+    report["remove_pp"] = summarize(rows)["delta_pp"]
+    report["keep_pp"] = report["remove_pp"] + (old_drop - new_drop) * len(selected) / len(rows)
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=MODELS, required=True)
     parser.add_argument("--runs", type=Path, required=True, help="contains 42/, 43/ and 44/")
     parser.add_argument("--csv", type=Path)
+    parser.add_argument(
+        "--compare-labels", action="store_true",
+        help="Compare four-task gains and DROP exact matches on the same votes.",
+    )
     group = parser.add_mutually_exclusive_group()
     group.add_argument(
         "--scale", action="store_true",
@@ -115,8 +167,12 @@ def main():
         parser.error("--qwen-extra requires --model qwen")
     if args.scale and args.model not in ("qwen32", "llama70"):
         parser.error("--scale requires --model qwen32 or llama70")
+    if args.qwen_extra and args.compare_labels:
+        parser.error("The extra Qwen tasks do not include DROP")
+    drop_records = []
     rows = list(collect(
         args.runs, MODELS[args.model], qwen_extra=args.qwen_extra, scale=args.scale,
+        on_drop=drop_records.extend if args.compare_labels else None,
     ))
     if args.csv:
         with args.csv.open("x", newline="") as target:
@@ -129,6 +185,8 @@ def main():
         for dataset in ("mmlu", "codah"):
             print(dataset, summarize([r for r in rows if r["dataset"] == dataset]))
     print("Mean", summarize(rows))
+    if args.compare_labels:
+        print("Answer labels", json.dumps(label_comparison(rows, drop_records)))
 
 
 if __name__ == "__main__":

@@ -31,6 +31,10 @@ The counts below cover the main Llama 8B, Qwen2.5 14B and Mixtral panels. Llama 
 
 The [selection manifest](../configs/splits.json) stores ordered IDs and content checksums for the normalized questions, references, choices and tests. This preserves the evaluation seeds across upstream row reordering. It contains no question texts or model predictions. To use a local normalized export, add `--source path/to/file.jsonl` to the preparation command. Custom datasets can go directly to the single-procedure runner.
 
+## Additional CoT evaluations
+
+The [single-call experiments](../cot_transfer/README.md) use the shared panel and a second 800-question set with separate validation items for QASC, BoolQ and DROP and text-only test questions for ScienceQA. The [answer-format comparison](../cot_transfer/FORMAT.md) uses 400 additional DROP validation questions from 157 passages. Their selection files store IDs and checksums. The data preparation commands retrieve the items from the sources above.
+
 ## Software
 
 The implementation uses PyTorch, Transformers, Accelerate, NumPy, scikit-learn and PyYAML. Dataset downloads use Hugging Face Datasets and the official ScienceQA repository. Four-bit loading uses bitsandbytes. See [installation metadata](../pyproject.toml) for version ranges and [the tested environment](../requirements-tested.txt) for a reference set.

@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -16,4 +19,15 @@ jobs:
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e '.[dev]'
       - run: python scripts/verify_artifacts.py
+      - name: Run the CPU example and aggregate the tables
+        run: |
+          python scripts/quickstart.py
+          python scripts/summarize_results.py
+          python cot_transfer/summarize.py
+          python plan_transfer/summarize.py
       - run: pytest
+      - name: Train and evaluate a tiny controller
+        env:
+          HF_HUB_OFFLINE: "1"
+          OMP_NUM_THREADS: "2"
+        run: python scripts/smoke_train.py

@@ -69,3 +69,21 @@ def test_vote_transitions():
     assert counts([decision(better, dict(example, routing_updates=2))])["lost"] == 1
     with pytest.raises(ValueError):
         decision(dict(example, details={"candidates": [], "vote_keys": []}), better)
+
+
+def test_label_comparison_keeps_candidates_fixed():
+    from summarize_shared import label_comparison
+
+    identity = dict(seed=42, id="a", arm="identity", task_type="multihop_qa",
+                    prediction="Final answer: 19.", gold="19")
+    routed = dict(identity, arm="lotr", prediction="Final answer: The final answer is 19.")
+    row = dict(dataset="drop", identity_pct=100, lotr_pct=100, questions=1,
+               identity_completion_tokens=2, lotr_completion_tokens=6)
+    rows = [row, *[dict(row, dataset=d) for d in ["boolq", "qasc", "scienceqa_text"]]]
+    result = label_comparison(rows, [identity, routed])
+    assert result["both_exact"] == result["keep_favors_identity"] == 1
+    assert result["lotr"]["repetitions"] == 1
+    assert result["keep_pp"] == -15
+    assert result["remove_pp"] == 0
+    with pytest.raises(ValueError, match="Unpaired"):
+        label_comparison(rows, [identity])

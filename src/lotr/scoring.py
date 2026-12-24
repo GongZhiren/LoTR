@@ -509,8 +509,16 @@ def _final_letter(text: str, count: int) -> str | None:
     return None
 
 
-def extract_answer(text: str, task_type: str, *, choice_count: int = 0) -> str:
-    """Final-scorer answer extraction from a raw completion (tail-first)."""
+_REPEATED_FINAL = re.compile(
+    r"^\s*[*_\x60]*\s*(?:the\s+)?final\s+answer\s*(?:is\b|[:：=])\s*[*_\x60]*\s*",
+    re.IGNORECASE,
+)
+
+
+def extract_answer(
+    text: str, task_type: str, *, choice_count: int = 0, legacy_open: bool = False
+) -> str:
+    """Extract the answer. legacy_open retains a nested label in open QA."""
     _check_task_type(task_type)
     text = str(text or "").strip()
     if task_type == "multiple_choice" and choice_count:
@@ -520,13 +528,23 @@ def extract_answer(text: str, task_type: str, *, choice_count: int = 0) -> str:
         if choice_count > 5:
             return _extended_choice(text, choice_count)
     candidate = ""
-    for pattern in (
-        r"(?is)(?:the\s+)?final\s+answer\s*(?:is|:)?\s*[:：]?\s*([^\n]+)",
-        r"(?is)(?:^|\n)\s*answer\s*[:：]\s*([^\n]+)",
+    final_cue = False
+    for index, pattern in enumerate(
+        (
+            r"(?is)(?:the\s+)?final\s+answer\s*(?:is|:)?\s*[:：]?\s*([^\n]+)",
+            r"(?is)(?:^|\n)\s*answer\s*[:：]\s*([^\n]+)",
+        )
     ):
         found = re.findall(pattern, text)
         if found:
             candidate = found[-1].strip()
+            final_cue = index == 0
+    if task_type == "multihop_qa" and final_cue and not legacy_open:
+        # A completion can start its answer twice, e.g. "Final answer: The
+        # final answer is 19." Keep the selected line and the entire payload.
+        payload = _REPEATED_FINAL.sub("", candidate, count=1)
+        if payload.strip():
+            candidate = payload
     if not candidate and task_type == "multiple_choice":
         candidate = _multiple_choice_mention(text)
     if not candidate and task_type in ("binary_qa", "logical_label"):
@@ -586,6 +604,7 @@ def score_prediction(
     choice_count: int = 0,
     tests: str | Sequence[str] | None = None,
     entry_point: str | None = None,
+    legacy_open: bool = False,
 ) -> Score:
     """Score one raw prediction with the benchmark-native metric.
 
@@ -597,7 +616,9 @@ def score_prediction(
         code = code_block(str(prediction or ""))
         passed = passes_tests(code, tests, entry_point=entry_point)
         return Score(float(passed), passed, code)
-    parsed = extract_answer(prediction, task_type, choice_count=choice_count)
+    parsed = extract_answer(
+        prediction, task_type, choice_count=choice_count, legacy_open=legacy_open
+    )
     if task_type == "math_competition":
         correct = math_equivalent(parsed, remove_boxed(last_boxed_only_string(gold)))
         return Score(float(correct), correct, parsed)

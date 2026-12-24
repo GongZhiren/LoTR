@@ -2,4 +2,4 @@ dataset,paradigm,questions,metric,identity_pct,lotr_pct
 qasc,self_consistency,300,accuracy,85.444444444,85.111111111
 scienceqa_text,self_consistency,300,accuracy,95.888888889,96.111111111
 boolq,self_consistency,200,accuracy,84.166666667,85.000000000
-drop,self_consistency,200,answer_f1,42.690344624,43.754724178
+drop,self_consistency,200,answer_f1,46.290344623789,54.483943058712

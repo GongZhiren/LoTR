@@ -2,9 +2,16 @@
 
 All commands run from the repository root in Bash. Follow the [installation and single-example walkthrough](README.md#quick-start) first. The examples write to new output paths. Choose a new directory for each run. Simultaneous runs need separate devices and output directories.
 
+| Goal | Start here | Summarize the bundled scores |
+|---|---|---|
+| Eight procedures on Llama 8B | [Main panels](#main-panels) | `python scripts/summarize_results.py` |
+| Five models, three strategies | [Greedy CoT](cot_transfer/README.md) · [Plan-and-Solve](plan_transfer/README.md) · [Self-Consistency](#shared-questions-across-backbones) | `python cot_transfer/summarize.py` |
+| Planning versus execution | [Compare plans](plan_transfer/README.md#comparing-plans) | `python plan_transfer/summarize.py` |
+| Train or load a controller | [Training](#training-a-controller) · [Checkpoints](README.md#bundled-controllers) | [Controller checks](scripts/verify_artifacts.py) |
+
 ## Setup
 
-The examples use a single CUDA device per model. Generation recomputes the full prefix with the past head gates preserved. Long trajectories, tree search and template training can require substantially more memory than the weights alone. Use a smaller evaluation limit when testing an installation. The [CPU walkthrough](scripts/smoke_train.py) requires no download.
+The [tested versions](requirements-tested.txt) include the data loader and test suite. The generation examples use a single CUDA device per model. Generation recomputes the full prefix with the past head gates preserved. Long trajectories, tree search and template training can require substantially more memory than the weights alone. Use a smaller evaluation limit when testing an installation. The [CPU walkthrough](scripts/smoke_train.py) requires no download.
 
 ```bash
 python -m pip install -e '.[data,dev]'
@@ -14,6 +21,18 @@ python scripts/smoke_train.py
 ```
 
 Use the model keys and precision settings in [models.yaml](configs/models.yaml). Model access and data sources are listed [here](docs/SOURCES.md). Each runner loads the model and tokenizer from the same pinned revision. To work offline, download that revision and pass its directory via `--checkpoint`. Keep the tokenizer configuration and chat template with the weights for collection, compilation and evaluation. The example scripts expect the bundled controller directories under artifacts/.
+
+### Choosing a model
+
+The panel and CoT runners take the short name. The single-procedure runner and Plan-and-Solve script take the model key. For training a controller, see the [Llama 8B example](#training-a-controller).
+
+| Backbone | Short name | Model key |
+|---|---|---|
+| Llama 3.1 8B Instruct | `llama` | `llama_3_1_8b` |
+| Qwen2.5 14B Instruct | `qwen` | `qwen_2_5_14b` |
+| Mixtral 8×7B Instruct v0.1 | `mixtral` | `mixtral_8x7b` |
+| Qwen3 32B | `qwen32` | `qwen32` |
+| Llama 3.1 70B Instruct | `llama70` | `llama70` |
 
 ## Preparing data
 
@@ -40,7 +59,7 @@ python scripts/run_panel.py --model llama --suite states \
   --data-dir data/states --output-dir runs/states
 ```
 
-The resulting summary.json reports one macro per arm. Compare its cell scores with [the 12 matched combinations](results/llama/state_count.csv). Score columns in this CSV use a 0–100 scale. Equal weighting across tasks and procedures gives 53.612, 53.731 and 56.568 for Identity, one state and six states.
+The resulting summary.json reports one macro per arm. Compare its cell scores with [the 12 matched combinations](results/llama/state_count.csv). Score columns in this CSV use a 0–100 scale. Equal weighting across tasks and procedures gives 54.299, 54.363 and 57.313 for Identity, one state and six states.
 
 ## Probe scale on development questions
 
@@ -60,7 +79,7 @@ done
 
 ## Main panels
 
-Self-Consistency votes use the first mention on BoolQ, MMLU and FOLIO for Llama 8B. The remaining primary tasks use the tail-first rule. The voting rule is fixed for both arms before final scoring. The [shared](#shared-questions-across-backbones) and [head-layout](#state-and-head-assignment) experiments specify their own vote settings.
+On Llama 8B, Self-Consistency uses first mentions on BoolQ, MMLU and FOLIO. QASC uses an eight-choice parser. The remaining primary tasks use the tail-first rule where applicable. The voting rule is fixed for both arms before final scoring. The [shared](#shared-questions-across-backbones) and [head-layout](#state-and-head-assignment) experiments specify their own vote settings.
 
 | Model flag | Main panel |
 |---|---|
@@ -75,11 +94,13 @@ done
 python scripts/run_panel.py --model qwen --suite main --data-dir data/qwen --output-dir runs/qwen-main
 ```
 
-The Qwen 14B comparison here includes four 100-question subsets used in task screening. For a common comparison of the four transfer models, use the [shared evaluation](#shared-questions-across-backbones).
+The Qwen 14B comparison here includes four 100-question subsets used in task screening. To compare all five backbones on the same questions, use the [shared evaluation](#shared-questions-across-backbones).
 
 For Llama, prepare boolq, drop, humaneval, qasc, scienceqa_text, mmlu, narrativeqa and folio with --panel llama. For Mixtral, prepare codah, drop, humaneval and qasc with --panel mixtral. Use --plan to review the work. To execute the Llama and Mixtral commands below, replace --plan with --allow-code-execution inside the isolated environment described next.
 
-For DROP, compute token F1 against the first annotated span. For NarrativeQA, the input is a document summary and the target is the first reference answer. Search uses the same 3,200-token budget for expansion and judging in both arms. The number of calls can vary with response length. For the main Llama table, average completion tokens per question within each task and procedure, then average the 64 means equally.
+For DROP, compute token F1 against the first annotated span. For NarrativeQA, the input is a document summary and the target is the first reference answer. We remove one repeated final-answer label from the selected line before computing token F1 on either dataset. For example, `Final answer: The final answer is 19.` yields `19.`. The remaining text stays intact. Voting and selection precede this step. To retain the second label for comparison, pass `--legacy-open` to `scripts/score_predictions.py`.
+
+Search uses the same 3,200-token budget for expansion and judging in both arms. The number of calls can vary with response length. For the main Llama table, average completion tokens per question within each task and procedure, then average the 64 means equally.
 
 **HumanEval executes generated Python.** Run it inside a disposable isolated environment with no secrets, no network and explicit resource limits. Download models and benchmarks before isolating the runtime. Pass --allow-code-execution only inside that environment. The Python subprocess alone provides no sandbox. Rescoring saved HumanEval records also requires --data pointing to the matching question and test file.
 
@@ -90,7 +111,7 @@ python scripts/run_panel.py --model mixtral --suite main --data-dir data/mixtral
   --output-dir runs/mixtral-main --plan
 ```
 
-**QASC** uses all eight choices in the prompt, vote and final answer parser. Scores from runs requesting only A–E are not comparable. Do not merge such records. Candidate selection and final scoring are separate. The primary Llama Self-Consistency runs on BoolQ, FOLIO and MMLU use the first-mention vote convention. The remaining primary cells with five or fewer choices use the tail-first vote convention.
+**QASC** uses all eight choices in the prompt, vote and final answer parser. Scores from runs requesting only A–E are not comparable. Do not merge such records. Candidate selection and final scoring are separate. See [scoring and interpretation](#scoring-and-interpretation) for the task metrics.
 
 ## Mixtral across procedures
 
@@ -116,11 +137,17 @@ done
 
 Compare each output directory's summary.json against [chain-of-thought](results/mixtral/main.csv) or [Self-Consistency](results/mixtral/consistency.csv). Compute each mean separately over the same four tasks.
 
+## Cross-backbone results
+
+Run `python cot_transfer/summarize.py` from the repository root. The Table 4 block reports differences in percentage points for mean accuracy, DROP F1 and the four-task mean. The [three-seed SC evaluation](#shared-questions-across-backbones) and [Plan-and-Solve](plan_transfer/README.md) use the first of the [two greedy CoT sets](cot_transfer/README.md).
+
+Figure 1 reports percentage changes from Identity. The center panel averages each task over eight procedures before computing changes in score and completion tokens. For the right panel, take each model’s four-task mean in each arm, averaging the two CoT sets or three SC seeds first. Divide the score difference by that model’s Identity mean and multiply by 100. Read `all_five` for the equal-weight mean of the five relative gains and `llama70` for the 70B markers. The separate `transfer` row covers the four models beyond Llama 8B.
+
 ## Shared questions across backbones
 
 Each model answers the same 200 questions per task on QASC, ScienceQA-text, BoolQ and DROP. Run this suite to compare Self-Consistency with and without routing. For each question, both arms draw three candidates at temperature 0.7 with up to 384 tokens per candidate. The earliest candidate breaks a voting tie. The five models use the same voting rules, including first mentions on BoolQ and ScienceQA-text and all eight options on QASC. Final scoring uses accuracy or DROP answer F1. Average each task over three sampling seeds, then weight the four tasks equally. Count wins, ties and losses using the unrounded task means. Sum completion tokens over all three candidates for each question and average across questions and seeds. The percentage change is 100 × (LoTR mean / Identity mean − 1).
 
-Prepare the four files once. The shared and scale panels use the same 200 BoolQ questions, disjoint from both the controller development pool and the 128-question calibration split. If you already prepared these panels, regenerate both BoolQ files in new output directories. The main panels use their own question lists. The data loader checks the ordered IDs, questions, answers and option order against the split manifest. If you already have the scale files, add `--source "data/scale/$task.jsonl"` to the preparation command.
+Prepare the four files once. The shared and scale panels use the same 200 BoolQ questions, disjoint from both the controller development pool and the 128-question calibration split. The main panels use their own question lists. The data loader checks the ordered IDs, questions, answers and option order against the split manifest. If you already have the scale files, add `--source "data/scale/$task.jsonl"` to the preparation command.
 
 ```bash
 for task in qasc scienceqa_text boolq drop; do
@@ -135,13 +162,36 @@ python scripts/summarize_shared.py --model "$model" --runs "runs/shared/$model" 
   --csv "runs/shared/$model/shared_seeds.csv"
 ```
 
+To reproduce the [answer-format comparison](results/README.md#open-answer-scoring) on the same predictions, run
+
+```bash
+python scripts/summarize_shared.py --model "$model" --runs "runs/shared/$model" --compare-labels
+```
+
 For another model, set `model` to `llama`, `mixtral`, `qwen32` or `llama70`. Install the quantization extra for Mixtral. Each run uses one device and the controller for the selected model. To inspect the eight cells without loading the backbone, append `--plan`. Use `--checkpoint` to select a local copy of that backbone.
 
-Use `--model llama --suite shared` for the Llama 8B row in Figure 1. The runner selects the common question lists and vote rules. For a single run, omit `--sampling-seed` to use seed 42. Pass `--shared-sc` and the same `--sampling-seed` to both arms when calling `run_paradigm.py` directly. The eight-procedure Llama panel keeps its own lists and voting defaults.
+Use `--model llama --suite shared` for the Llama 8B Self-Consistency result in Table 4. The runner selects the common question lists and vote rules. For a single run, omit `--sampling-seed` to use seed 42. Pass `--shared-sc` and the same `--sampling-seed` to both arms when calling `run_paradigm.py` directly. The eight-procedure Llama panel keeps its own lists and voting defaults.
 
 The [1,000-question panel](#larger-backbones) adds 100 questions each on QASC and ScienceQA-text to the same 800 questions at each seed. The Mixtral procedure comparison uses a separate set with CODAH and HumanEval. Its 800 questions serve a different comparison. Keep the output directories separate.
 
+### Does the gain require a vote?
+
+[Run single-call CoT](cot_transfer/README.md) on the shared and replication sets. For DROP, compare the [two answer instructions](cot_transfer/FORMAT.md).
+
+### When routing changes the vote
+
+After running the three shared Self-Consistency seeds for both Qwen models, compare their paired decisions with the following command.
+
+```bash
+python scripts/analyze_votes.py --runs runs/shared --models qwen qwen32
+```
+
+For the complete table, run all five backbones and omit `--models`. The script groups decisions by agreement among the three Identity votes and reports the subset with a routing update on every selected model. Each model has 1,800 paired decisions over three seeds on the same 600 questions. The binary counts use QASC, ScienceQA-text and BoolQ. DROP retains its continuous F1 score in the four-task means. See the [paired decisions](results/shared_votes.csv).
+
 ### Additional tasks for Qwen2.5 14B
+
+<details>
+<summary>Optional example on MMLU and CODAH outside the four-task comparison</summary>
 
 Use the first 200 questions in the MMLU and CODAH lists below. The panel names select question lists. Both tasks use the Qwen2.5 14B checkpoint, its original controller and three-candidate Self-Consistency. Candidate voting reads the final answer first. Keep these scores separate from the four shared tasks.
 
@@ -166,15 +216,7 @@ python scripts/analyze_votes.py --models qwen --qwen-extra --runs runs/extra
 
 Each task contributes 600 pairs of final answers from 200 questions at three seeds. A correction changes a wrong answer to a correct one. A loss changes a correct answer to a wrong one.
 
-### When routing changes the vote
-
-After running the three seeds above for both Qwen models, compare their paired decisions with the following command.
-
-```bash
-python scripts/analyze_votes.py --runs runs/shared --models qwen qwen32
-```
-
-For the complete table, run all five backbones and omit `--models`. The script groups decisions by agreement among the three Identity votes and reports the subset with a routing update on every selected model. Each model has 1,800 paired decisions over three seeds on the same 600 questions. The binary counts use QASC, ScienceQA-text and BoolQ. DROP retains its continuous F1 score in the four-task means. See the [paired decisions](results/shared_votes.csv).
+</details>
 
 ## Larger backbones
 

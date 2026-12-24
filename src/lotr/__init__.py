@@ -3,5 +3,5 @@
 from .artifact import LoTRArtifact, load_artifact, save_artifact
 from .routing import compose_gates
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 __all__ = ["LoTRArtifact", "compose_gates", "load_artifact", "save_artifact"]

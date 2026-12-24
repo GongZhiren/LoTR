@@ -23,13 +23,22 @@ def mean(rows, column: str) -> float:
     return fmean(float(row[column]) for row in rows)
 
 
+def gain(rows, baseline, method) -> str:
+    """Absolute and relative changes of the same task-balanced mean."""
+    left, right = mean(rows, baseline), mean(rows, method)
+    if left <= 0:
+        raise ValueError("A positive baseline mean is required for a relative gain.")
+    delta = right - left
+    return f"{left:.2f} -> {right:.2f} ({delta:+.2f} pp, {100 * delta / left:+.2f}%)"
+
+
 def comparison(rows, field="pct") -> str:
+    if field == "pct":
+        return gain(rows, "identity_pct", "lotr_pct")
     left = mean(rows, "identity_" + field)
     right = mean(rows, "lotr_" + field)
     relative = 100 * (right - left) / left
-    if field == "completion_tokens":
-        return f"{left:.1f} -> {right:.1f} ({relative:+.2f}%)"
-    return f"{left:.2f} -> {right:.2f} ({right - left:+.2f} pp, {relative:+.2f}%)"
+    return f"{left:.1f} -> {right:.1f} ({relative:+.2f}%)"
 
 
 def main() -> None:
@@ -37,6 +46,10 @@ def main() -> None:
     print("Llama 3.1 8B | 8 tasks x 8 procedures")
     print("Mean score        ", comparison(primary))
     print("Completion tokens ", comparison(primary, "completion_tokens"))
+    held_out = [r for r in primary if r["dataset"] not in {"mmlu", "folio"}]
+    print("Six held-out tasks", comparison(held_out))
+    for procedure in dict.fromkeys(r["paradigm"] for r in primary):
+        print(f"{procedure:18s}", comparison([r for r in primary if r["paradigm"] == procedure]))
     print("\nSelf-Consistency | 200 questions per task, three seeds")
     for model, label in [
         ("llama", "Llama 3.1 8B"),
@@ -56,12 +69,19 @@ def main() -> None:
     for model, label in [("qwen32", "Qwen3 32B"), ("llama70", "Llama 3.1 70B")]:
         print(f"{label:18s}", comparison(read(model + "/scale.csv", 4)))
     states = read("llama/state_count.csv", 12)
-    one, six = (mean(states, k) for k in ("k1_pct", "k6_pct"))
     print("\nLlama 3.1 8B | 3 tasks x 4 procedures")
-    print(f"One to six states  {one:.2f} -> {six:.2f} ({six - one:+.2f} pp)")
+    print("Identity to six states", gain(states, "identity_pct", "k6_pct"))
+    print("One to six states     ", gain(states, "k1_pct", "k6_pct"))
     layout = read("llama/layout.csv", 12)
-    delta = mean(layout, "matched_pct") - mean(layout, "shuffle_pct")
-    print(f"\nHead layout | 4 tasks x 3 procedures\nLearned vs. shuffled  {delta:+.2f} pp")
+    print("\nHead layout | 4 tasks x 3 procedures")
+    print("Shuffled to learned", gain(layout, "shuffle_pct", "matched_pct"))
+    for procedure in dict.fromkeys(r["paradigm"] for r in layout):
+        group = [r for r in layout if r["paradigm"] == procedure]
+        print(f"{procedure:18s}", gain(group, "shuffle_pct", "matched_pct"))
+    matching = read("llama/matching.csv", 4)
+    print("\nState assignment | Self-Refine")
+    print("Identity to learned ", gain(matching, "identity_pct", "matched_pct"))
+    print("Identity to permuted", gain(matching, "identity_pct", "mismatch_pct"))
 
 
 if __name__ == "__main__":

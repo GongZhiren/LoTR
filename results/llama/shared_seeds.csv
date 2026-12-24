@@ -2,12 +2,12 @@ sampling_seed,dataset,paradigm,questions,metric,identity_pct,lotr_pct,identity_c
 42,qasc,self_consistency,200,accuracy,69.0,66.5,698.435,698.325
 42,scienceqa_text,self_consistency,200,accuracy,75.5,77.0,498.825,496.495
 42,boolq,self_consistency,200,accuracy,75.0,76.5,488.765,497.08
-42,drop,self_consistency,200,answer_f1,14.805202606341123,17.626917766157582,587.665,585.05
+42,drop,self_consistency,200,answer_f1,16.910758161897,21.055675936092,587.665,585.05
 43,qasc,self_consistency,200,accuracy,62.5,67.5,694.59,690.45
 43,scienceqa_text,self_consistency,200,accuracy,79.0,76.0,504.565,504.76
 43,boolq,self_consistency,200,accuracy,72.0,77.0,495.135,500.04
-43,drop,self_consistency,200,answer_f1,11.234945863315952,16.6719962900635,588.81,597.04
+43,drop,self_consistency,200,answer_f1,13.680052390775,19.251361369429,588.81,597.04
 44,qasc,self_consistency,200,accuracy,65.0,66.0,693.9,702.11
 44,scienceqa_text,self_consistency,200,accuracy,79.5,78.5,495.155,496.415
 44,boolq,self_consistency,200,accuracy,71.0,73.0,492.02,499.47
-44,drop,self_consistency,200,answer_f1,14.034605519072073,19.265688474521465,593.88,585.48
+44,drop,self_consistency,200,answer_f1,17.012311146778,22.943758649960,593.88,585.48

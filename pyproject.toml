@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lotr"
-version = "1.0.0"
+version = "1.1.0"
 description = "Logic-of-Thought Routing: plug-and-play, logic-conditioned attention-head routing for LLM reasoning"
 readme = "README.md"
 requires-python = ">=3.10"

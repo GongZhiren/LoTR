@@ -8,6 +8,6 @@ scienceqa_text,self_consistency,300,accuracy,82.333333333,76.666666667
 boolq,chain_of_thought,200,accuracy,74.500000000,76.500000000
 boolq,self_refine,200,accuracy,71.500000000,68.500000000
 boolq,self_consistency,200,accuracy,80.500000000,78.500000000
-drop,chain_of_thought,200,answer_f1,15.137616764,14.030254151
+drop,chain_of_thought,200,answer_f1,18.800964527075,16.766184887326
 drop,self_refine,200,answer_f1,29.362262200,33.973993406
-drop,self_consistency,200,answer_f1,15.674798085,14.886364349
+drop,self_consistency,200,answer_f1,18.022142407469,17.272727985261

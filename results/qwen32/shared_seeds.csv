@@ -2,7 +2,7 @@ sampling_seed,dataset,paradigm,questions,metric,identity_pct,lotr_pct,identity_c
 42,qasc,self_consistency,200,accuracy,79.5,82.5,230.345,237.37
 42,scienceqa_text,self_consistency,200,accuracy,88.0,90.5,241.885,260.155
 42,boolq,self_consistency,200,accuracy,84.5,84.5,119.56,120.115
-42,drop,self_consistency,200,answer_f1,52.55014451318838,50.777660807450566,442.885,450.0
+42,drop,self_consistency,200,answer_f1,52.800144513188,50.777660807450566,442.885,450.0
 43,qasc,self_consistency,200,accuracy,78.5,81.0,219.455,236.695
 43,scienceqa_text,self_consistency,200,accuracy,84.0,87.0,240.98,255.29
 43,boolq,self_consistency,200,accuracy,86.5,85.5,119.955,121.155

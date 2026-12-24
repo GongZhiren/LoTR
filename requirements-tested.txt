@@ -5,3 +5,4 @@ torch==2.8.0
 transformers==4.57.1
 pytest==9.0.3
 accelerate==1.11.0
+datasets==4.4.0

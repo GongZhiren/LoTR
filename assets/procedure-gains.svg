@@ -17,17 +17,17 @@
     <rect x="452" y="66" width="5.947" height="12" rx="2.974" fill="#0caaa5"/>
     <text x="800" y="78" text-anchor="end" fill="#006c70" font-weight="700">+0.12</text>
     <text x="22" y="113" text-anchor="start" fill="#122c51" font-weight="400">Chain-of-Thought</text>
-    <text x="306" y="113" text-anchor="end" fill="#46617a" font-weight="400">51.59</text>
-    <text x="409" y="113" text-anchor="end" fill="#112b57" font-weight="700">56.66</text>
+    <text x="306" y="113" text-anchor="end" fill="#46617a" font-weight="400">53.13</text>
+    <text x="409" y="113" text-anchor="end" fill="#112b57" font-weight="700">57.48</text>
     <rect x="452" y="101" width="266" height="12" rx="4" fill="#dae7f0"/>
-    <rect x="452" y="101" width="244.856" height="12" rx="4.000" fill="#0caaa5"/>
-    <text x="800" y="113" text-anchor="end" fill="#006c70" font-weight="700">+5.06</text>
+    <rect x="452" y="101" width="210.525" height="12" rx="4.000" fill="#0caaa5"/>
+    <text x="800" y="113" text-anchor="end" fill="#006c70" font-weight="700">+4.35</text>
     <text x="22" y="148" text-anchor="start" fill="#122c51" font-weight="400">Plan-and-Solve</text>
-    <text x="306" y="148" text-anchor="end" fill="#46617a" font-weight="400">49.36</text>
-    <text x="409" y="148" text-anchor="end" fill="#112b57" font-weight="700">51.05</text>
+    <text x="306" y="148" text-anchor="end" fill="#46617a" font-weight="400">50.25</text>
+    <text x="409" y="148" text-anchor="end" fill="#112b57" font-weight="700">52.03</text>
     <rect x="452" y="136" width="266" height="12" rx="4" fill="#dae7f0"/>
-    <rect x="452" y="136" width="81.525" height="12" rx="4.000" fill="#0caaa5"/>
-    <text x="800" y="148" text-anchor="end" fill="#006c70" font-weight="700">+1.69</text>
+    <rect x="452" y="136" width="85.908" height="12" rx="4.000" fill="#0caaa5"/>
+    <text x="800" y="148" text-anchor="end" fill="#006c70" font-weight="700">+1.78</text>
     <text x="22" y="183" text-anchor="start" fill="#122c51" font-weight="400">Self-Refine</text>
     <text x="306" y="183" text-anchor="end" fill="#46617a" font-weight="400">53.83</text>
     <text x="409" y="183" text-anchor="end" fill="#112b57" font-weight="700">57.37</text>
@@ -35,17 +35,17 @@
     <rect x="452" y="171" width="171.567" height="12" rx="4.000" fill="#0caaa5"/>
     <text x="800" y="183" text-anchor="end" fill="#006c70" font-weight="700">+3.55</text>
     <text x="22" y="218" text-anchor="start" fill="#122c51" font-weight="400">Self-Consistency</text>
-    <text x="306" y="218" text-anchor="end" fill="#46617a" font-weight="400">49.54</text>
-    <text x="409" y="218" text-anchor="end" fill="#112b57" font-weight="700">54.34</text>
+    <text x="306" y="218" text-anchor="end" fill="#46617a" font-weight="400">50.44</text>
+    <text x="409" y="218" text-anchor="end" fill="#112b57" font-weight="700">55.12</text>
     <rect x="452" y="206" width="266" height="12" rx="4" fill="#dae7f0"/>
-    <rect x="452" y="206" width="232.009" height="12" rx="4.000" fill="#0caaa5"/>
-    <text x="800" y="218" text-anchor="end" fill="#006c70" font-weight="700">+4.80</text>
+    <rect x="452" y="206" width="226.153" height="12" rx="4.000" fill="#0caaa5"/>
+    <text x="800" y="218" text-anchor="end" fill="#006c70" font-weight="700">+4.68</text>
     <text x="22" y="253" text-anchor="start" fill="#122c51" font-weight="400">Best-of-N</text>
-    <text x="306" y="253" text-anchor="end" fill="#46617a" font-weight="400">50.20</text>
-    <text x="409" y="253" text-anchor="end" fill="#112b57" font-weight="700">52.61</text>
+    <text x="306" y="253" text-anchor="end" fill="#46617a" font-weight="400">51.23</text>
+    <text x="409" y="253" text-anchor="end" fill="#112b57" font-weight="700">53.63</text>
     <rect x="452" y="241" width="266" height="12" rx="4" fill="#dae7f0"/>
-    <rect x="452" y="241" width="116.464" height="12" rx="4.000" fill="#0caaa5"/>
-    <text x="800" y="253" text-anchor="end" fill="#006c70" font-weight="700">+2.41</text>
+    <rect x="452" y="241" width="116.047" height="12" rx="4.000" fill="#0caaa5"/>
+    <text x="800" y="253" text-anchor="end" fill="#006c70" font-weight="700">+2.40</text>
     <text x="22" y="288" text-anchor="start" fill="#122c51" font-weight="400">Constrained Beam</text>
     <text x="306" y="288" text-anchor="end" fill="#46617a" font-weight="400">56.82</text>
     <text x="409" y="288" text-anchor="end" fill="#112b57" font-weight="700">58.49</text>
@@ -59,10 +59,10 @@
     <rect x="452" y="311" width="82.150" height="12" rx="4.000" fill="#0caaa5"/>
     <text x="800" y="323" text-anchor="end" fill="#006c70" font-weight="700">+1.70</text>
     <text x="22" y="366" text-anchor="start" fill="#122c51" font-weight="700">Mean</text>
-    <text x="306" y="366" text-anchor="end" fill="#46617a" font-weight="700">51.31</text>
-    <text x="409" y="366" text-anchor="end" fill="#112b57" font-weight="700">53.93</text>
+    <text x="306" y="366" text-anchor="end" fill="#46617a" font-weight="700">51.85</text>
+    <text x="409" y="366" text-anchor="end" fill="#112b57" font-weight="700">54.38</text>
     <rect x="452" y="354" width="266" height="12" rx="4" fill="#dae7f0"/>
-    <rect x="452" y="354" width="126.915" height="12" rx="4.000" fill="#106d77"/>
-    <text x="800" y="366" text-anchor="end" fill="#006c70" font-weight="700">+2.62</text>
+    <rect x="452" y="354" width="122.387" height="12" rx="4.000" fill="#106d77"/>
+    <text x="800" y="366" text-anchor="end" fill="#006c70" font-weight="700">+2.53</text>
   </g>
 </svg>
